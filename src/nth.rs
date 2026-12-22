@@ -4,16 +4,12 @@ use vstd::prelude::*;
 use std::error::Error;
 use std::fmt;
 
+#[cfg_attr(verus_only, verus_verify)]
 #[derive(Debug, PartialEq)]
 pub struct NthError {
     index: i64,
 }
 
-#[cfg(verus_only)]
-verus! {
-    #[verifier::external_type_specification]
-    pub struct ExNthError(NthError);
-}
 
 impl fmt::Display for NthError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
