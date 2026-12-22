@@ -12,11 +12,48 @@
 /// let numbers = vec![1, 2, 3, 2, 4];
 /// assert_eq!(find_last(&numbers, |number| *number % 2 == 0), Some(&4));
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_last<T, F>(collection: &[T], predicate: F) -> Option<&T>
 where
     F: Fn(&T) -> bool,
 {
     collection.iter().rev().find(|item| predicate(item))
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_last<T, F>(collection: &[T], predicate: F) -> (result: Option<&T>)
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => true,
+            },
+    {
+        let length = collection.len();
+        let mut index = length;
+        while index > 0
+            invariant
+                index <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases index
+        {
+            index -= 1;
+            if predicate(&collection[index]) {
+                return Some(&collection[index]);
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
