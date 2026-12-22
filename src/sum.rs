@@ -16,11 +16,37 @@
 /// // Float sum
 /// assert_eq!(sum(&[1.1, 2.2, 3.3]), 6.6);
 /// ```
+#[cfg(not(verus_only))]
 pub fn sum<T>(collection: &[T]) -> T
 where
     T: std::ops::Add<Output = T> + Copy + Default,
 {
     collection.iter().fold(T::default(), |acc, &x| acc + x)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn sum<T>(collection: &[T]) -> T
+    where
+        T: std::ops::Add<Output = T> + Copy + Default,
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result = T::default();
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+            decreases length - index
+        {
+            result = result + collection[index];
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
