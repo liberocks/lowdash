@@ -63,7 +63,6 @@ use vstd::prelude::*;
 /// let index = index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
-#[cfg_attr(verus_only, verifier::exec_allows_no_decreases_clause)]
 #[cfg_attr(
     verus_only,
     verus_spec(result =>
@@ -77,6 +76,13 @@ use vstd::prelude::*;
 pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
     let mut index = 0usize;
 
+    #[cfg_attr(
+        verus_only,
+        verus_spec(
+            invariant index <= collection.len(),
+            decreases collection.len() - index
+        )
+    )]
     while index < collection.len() {
         if collection[index] == element && index <= isize::MAX as usize {
             return index as isize;
