@@ -42,6 +42,7 @@
 /// let result = find_last_index_of(&people, |p| p.age > 30);
 /// assert_eq!(result, Some((&Person { name: "Dave".to_string(), age: 35 }, 3)));
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_last_index_of<T, F>(collection: &[T], predicate: F) -> Option<(&T, usize)>
 where
     F: Fn(&T) -> bool,
@@ -52,6 +53,45 @@ where
         }
     }
     None
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_last_index_of<T, F>(
+        collection: &[T],
+        predicate: F,
+    ) -> (result: Option<(&T, usize)>)
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            match result {
+                Some((_, index)) => index < collection.len(),
+                None => true,
+            },
+    {
+        let length = collection.len();
+        let mut index = length;
+        while index > 0
+            invariant
+                index <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases index
+        {
+            index -= 1;
+            if predicate(&collection[index]) {
+                return Some((&collection[index], index));
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
