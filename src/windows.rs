@@ -18,6 +18,7 @@
 ///     vec![2, 3, 4],
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn windows<T>(collection: &[T], size: usize) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -38,6 +39,44 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn windows<T>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
+    where
+        T: Clone,
+        requires size > 0,
+        ensures result.len() == if size <= collection.len() {
+            collection.len() - size + 1
+        } else {
+            0
+        },
+    {
+        if size > collection.len() {
+            return Vec::new();
+        }
+
+        let count = collection.len() - size + 1;
+        let mut start = 0usize;
+        let mut result: Vec<Vec<T>> = Vec::new();
+
+        while start < count
+            invariant
+                start <= count,
+                result.len() == start,
+            decreases count - start
+        {
+            let end = start + size;
+            result.push(collection[start..end].to_vec());
+            start += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
