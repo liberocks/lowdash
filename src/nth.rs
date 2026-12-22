@@ -65,7 +65,9 @@ pub fn nth<T>(collection: &[T], requested_index: i64) -> Result<&T, NthError> {
     let slice_index = if requested_index >= 0 {
         let index_from_start = requested_index as u64;
         if index_from_start >= len as u64 {
-            return Err(NthError {\n                index: requested_index,\n            });
+            return Err(NthError {
+                index: requested_index,
+            });
         }
 
         index_from_start as usize
@@ -73,7 +75,9 @@ pub fn nth<T>(collection: &[T], requested_index: i64) -> Result<&T, NthError> {
         // Adding one before negating avoids overflow for i64::MIN.
         let index_from_end = (-(requested_index + 1)) as u64 + 1;
         if index_from_end > len as u64 {
-            return Err(NthError {\n                index: requested_index,\n            });
+            return Err(NthError {
+                index: requested_index,
+            });
         }
 
         len - index_from_end as usize
