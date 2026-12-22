@@ -1,3 +1,6 @@
+#[cfg(verus_only)]
+use verus_builtin_macros::verus_spec;
+
 use std::error::Error;
 use std::fmt;
 
