@@ -16,6 +16,7 @@
 ///     vec![(1, 'a'), (1, 'b'), (2, 'a'), (2, 'b')]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn cartesian_product<T, U>(left: &[T], right: &[U]) -> Vec<(T, U)>
 where
     T: Clone,
@@ -34,6 +35,39 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn cartesian_product<T, U>(left: &[T], right: &[U]) -> (result: Vec<(T, U)>)
+    where
+        T: Clone,
+        U: Clone,
+    {
+        let mut left_index = 0usize;
+        let mut result: Vec<(T, U)> = Vec::new();
+        while left_index < left.len()
+            invariant
+                left_index <= left.len(),
+            decreases left.len() - left_index
+        {
+            let mut right_index = 0usize;
+            while right_index < right.len()
+                invariant
+                    right_index <= right.len(),
+                    left_index < left.len(),
+                decreases right.len() - right_index
+            {
+                result.push((left[left_index].clone(), right[right_index].clone()));
+                right_index += 1;
+            }
+            left_index += 1;
+        }
+        result
+    }
 }
 
 fn result_with_capacity<T, U>(left_len: usize, right_len: usize) -> Vec<(T, U)> {
