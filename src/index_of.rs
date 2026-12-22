@@ -78,7 +78,7 @@ pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
     let mut index = 0usize;
 
     while index < collection.len() {
-        if collection[index] == element {
+        if collection[index] == element && index <= isize::MAX as usize {
             return index as isize;
         }
         index += 1;
