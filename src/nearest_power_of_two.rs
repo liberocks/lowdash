@@ -65,6 +65,9 @@ verus! {
         if cap == 0 {
             return 1;
         }
+        if cap >= MAXIMUM_CAPACITY {
+            return MAXIMUM_CAPACITY;
+        }
 
         let mut n = cap - 1;
         n |= n >> 1;
@@ -72,11 +75,6 @@ verus! {
         n |= n >> 4;
         n |= n >> 8;
         n |= n >> 16;
-        #[cfg(target_pointer_width = "64")]
-        {
-            assert(32usize < usize::BITS as usize);
-            n |= n >> 32;
-        }
 
         if n >= MAXIMUM_CAPACITY {
             MAXIMUM_CAPACITY
