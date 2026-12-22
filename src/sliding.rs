@@ -62,18 +62,23 @@ verus! {
         let last_start = length - size;
         let count = last_start / step + 1;
         assert(count <= length);
-        let mut start = 0usize;
+        let mut window_index = 0usize;
         let mut result: Vec<Vec<T>> = Vec::new();
-        while start <= last_start
+        while window_index < count
             invariant
-                start <= last_start,
+                window_index <= count,
+                result.len() == window_index,
+                count == last_start / step + 1,
                 last_start + size == length,
-                length == collection.len(),
-                result.len() <= count,
                 count <= length,
-            decreases count - result.len()
+                length == collection.len(),
+            decreases count - window_index
         {
+            assert(window_index <= last_start / step);
+            let start = window_index * step;
+            assert(start <= last_start);
             assert(start + size <= length);
+
             let mut window: Vec<T> = Vec::new();
             let mut offset = 0usize;
             while offset < size
@@ -84,14 +89,13 @@ verus! {
                     start + offset <= length,
                 decreases size - offset
             {
+                assert(offset < size);
+                assert(start + offset < length);
                 window.push(collection[start + offset].clone());
                 offset += 1;
             }
             result.push(window);
-            if step > last_start - start {
-                break;
-            }
-            start += step;
+            window_index += 1;
         }
         result
     }
