@@ -70,8 +70,20 @@ verus! {
                 result.len() == start,
             decreases count - start
         {
-            let end = start + size;
-            result.push(collection[start..end].to_vec());
+            let mut window: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+
+            while offset < size
+                invariant
+                    offset <= size,
+                    window.len() == offset,
+                decreases size - offset
+            {
+                window.push(collection[start + offset].clone());
+                offset += 1;
+            }
+
+            result.push(window);
             start += 1;
         }
 
