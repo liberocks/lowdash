@@ -1,6 +1,7 @@
 /// Returns the first `n` elements, preserving their order.
 ///
 /// If `n` is greater than the collection length, returns the whole collection.
+/// The result length is `min(n, collection.len())`.
 ///
 /// **Time Complexity:** O(m) to clone the `m` returned elements.
 ///
