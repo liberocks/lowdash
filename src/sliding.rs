@@ -55,30 +55,22 @@ verus! {
         ensures result.len() <= collection.len(),
     {
         let length = collection.len();
-        if size == 0 || step == 0 || size > length {
+        if size > length {
             return Vec::new();
         }
 
         let last_start = length - size;
-        let count = last_start / step + 1;
-        assert(count <= length);
-        let mut window_index = 0usize;
+        let mut start = 0usize;
         let mut result: Vec<Vec<T>> = Vec::new();
-        while window_index < count
+        while true
             invariant
-                window_index <= count,
-                result.len() == window_index,
-                count == last_start / step + 1,
+                start <= last_start,
+                result.len() <= start,
                 last_start + size == length,
-                count <= length,
                 length == collection.len(),
-            decreases count - window_index
+            decreases last_start - start
         {
-            assert(window_index <= last_start / step);
-            let start = window_index * step;
-            assert(start <= last_start);
             assert(start + size <= length);
-
             let mut window: Vec<T> = Vec::new();
             let mut offset = 0usize;
             while offset < size
@@ -95,12 +87,20 @@ verus! {
                 offset += 1;
             }
             result.push(window);
-            window_index += 1;
+            assert(result.len() <= start + 1);
+            if step > last_start - start {
+                assert(start + 1 <= length);
+                assert(result.len() <= length);
+                return result;
+            }
+
+            let next_start = start + step;
+            assert(next_start <= last_start);
+            assert(result.len() <= next_start);
+            start = next_start;
         }
-        result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
