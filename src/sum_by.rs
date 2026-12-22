@@ -17,6 +17,7 @@ use std::ops::Add;
 /// let result = sum_by(&numbers, |x| x * 2);
 /// assert_eq!(result, 20); // (1*2 + 2*2 + 3*2 + 4*2)
 /// ```
+#[cfg(not(verus_only))]
 pub fn sum_by<T, R, F>(collection: &[T], iteratee: F) -> R
 where
     F: Fn(&T) -> R,
@@ -25,6 +26,37 @@ where
     collection
         .iter()
         .fold(R::default(), |acc, item| acc + iteratee(item))
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn sum_by<T, R, F>(collection: &[T], iteratee: F) -> R
+    where
+        F: Fn(&T) -> R,
+        R: Add<Output = R> + Default + Copy,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> #[trigger] call_requires(iteratee, (&collection[i],)),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result = R::default();
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> #[trigger] call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            result = result + iteratee(&collection[index]);
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
