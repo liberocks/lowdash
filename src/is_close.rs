@@ -19,6 +19,7 @@
 /// assert!(is_close(0.0, 1.0e-9, 0.0, 1.0e-8));
 /// assert!(!is_close(0.0, 1.0, 0.0, 1.0e-8));
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64) -> bool {
     if !relative_tolerance.is_finite()
         || !absolute_tolerance.is_finite()
@@ -45,6 +46,37 @@ pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64
     let tolerance = (relative_tolerance * scale).max(absolute_tolerance);
 
     difference <= tolerance
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64) -> bool {
+        if !relative_tolerance.is_finite()
+            || !absolute_tolerance.is_finite()
+            || relative_tolerance < 0.0
+            || absolute_tolerance < 0.0
+        {
+            return false;
+        }
+
+        if a.is_nan() || b.is_nan() {
+            return false;
+        }
+        if a == b {
+            return true;
+        }
+        if a.is_infinite() || b.is_infinite() {
+            return false;
+        }
+
+        let difference = (a - b).abs();
+        let scale = a.abs().max(b.abs());
+        let tolerance = (relative_tolerance * scale).max(absolute_tolerance);
+        difference <= tolerance
+    }
 }
 
 #[cfg(test)]
