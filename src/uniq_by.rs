@@ -49,6 +49,7 @@
 ///     Person { name: "Carol".to_string(), age: 35 },
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn uniq_by<T, U, F>(collection: &[T], iteratee: F) -> Vec<T>
 where
     T: Clone,
@@ -67,6 +68,63 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn uniq_by<T, U, F>(collection: &[T], iteratee: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        U: PartialEq + Clone,
+        F: Fn(&T) -> U,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut seen: Vec<U> = Vec::new();
+        let mut result: Vec<T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                seen.len() == result.len(),
+                result.len() <= index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            let key = iteratee(&collection[index]);
+            let mut seen_index = 0usize;
+            let mut found = false;
+            while seen_index < seen.len()
+                invariant
+                    seen_index <= seen.len(),
+                    seen.len() == result.len(),
+                    result.len() <= index,
+                    index < length,
+                    length == collection.len(),
+                decreases seen.len() - seen_index
+            {
+                if seen[seen_index] == key {
+                    found = true;
+                    break;
+                }
+                seen_index += 1;
+            }
+            if !found {
+                seen.push(key);
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
