@@ -48,6 +48,7 @@
 /// });
 /// assert_eq!(names, vec!["Bob".to_string(), "Carol".to_string()]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn filter_map<T, R, F>(collection: &[T], callback: F) -> Vec<R>
 where
     F: Fn(&T, usize) -> (R, bool),
@@ -60,6 +61,41 @@ where
         }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn filter_map<T, R, F>(collection: &[T], callback: F) -> (result: Vec<R>)
+    where
+        F: Fn(&T, usize) -> (R, bool),
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(callback, (&collection[i], i as usize)),
+        ensures result.len() <= collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<R> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(callback, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            let (mapped, include) = callback(&collection[index], index);
+            if include {
+                result.push(mapped);
+            }
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
