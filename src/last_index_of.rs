@@ -79,13 +79,14 @@ use vstd::prelude::*;
     )
 )]
 pub fn last_index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
-    let mut index = collection.len();
+    let mut offset = 0usize;
 
-    while index > 0 {
-        index -= 1;
+    while offset < collection.len() {
+        let index = collection.len() - offset - 1;
         if collection[index] == element && index <= isize::MAX as usize {
             return index as isize;
         }
+        offset += 1;
     }
 
     -1
