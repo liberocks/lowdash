@@ -1,5 +1,6 @@
 /// Drops the last `n` elements, preserving the rest in order.
 /// Returns an empty vector when `n` is at least the collection length.
+/// The result length is `collection.len().saturating_sub(n)`.
 ///
 /// **Time Complexity:** O(m) to clone the `m` retained elements.
 ///
