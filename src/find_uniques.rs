@@ -39,6 +39,7 @@
 /// let result = find_uniques(&people);
 /// assert_eq!(result, vec![Person { name: "Bob".to_string(), age: 30 }]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_uniques<T>(collection: &[T]) -> Vec<T>
 where
     T: Clone + Eq + std::hash::Hash,
@@ -61,6 +62,47 @@ where
         .filter(|item| counts.get(item) == Some(&1))
         .cloned()
         .collect()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_uniques<T>(collection: &[T]) -> (result: Vec<T>)
+    where
+        T: Clone + Eq,
+        ensures
+            result.len() <= collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+            decreases collection.len() - index
+        {
+            let mut other = 0usize;
+            let mut duplicate = false;
+            while other < collection.len()
+                invariant
+                    other <= collection.len(),
+                decreases collection.len() - other
+            {
+                if other != index && collection[other] == collection[index] {
+                    duplicate = true;
+                }
+                other += 1;
+            }
+
+            if !duplicate {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
