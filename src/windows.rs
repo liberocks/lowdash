@@ -62,6 +62,8 @@ verus! {
 
         let last_start = collection.len() - size;
         let count = last_start + 1;
+        assert(last_start + size == collection.len());
+        assert(count <= collection.len());
         let mut start = 0usize;
         let mut result: Vec<Vec<T>> = Vec::new();
 
