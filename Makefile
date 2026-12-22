@@ -2,10 +2,11 @@
 
 # Variables
 CARGO = cargo
+VERUS ?= verus
 
 
 # Targets
-.PHONY: all test build-dev build-release format coverage clippy bench check
+.PHONY: all test build-dev build-release format coverage clippy bench check verify
 
 all: test build-dev build-release format coverage clippy bench check
 
@@ -30,4 +31,7 @@ clippy:
 bench:
 	$(CARGO) bench
 
-check: format test coverage clippy
+verify:
+	$(VERUS) --no-cheating --crate-type=lib src/lib.rs
+
+check: format test coverage clippy verify
