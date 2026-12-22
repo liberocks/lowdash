@@ -68,17 +68,19 @@ verus! {
         {
             let mut right_index = 0usize;
             let mut found = false;
+            let mut selected = 0usize;
             while right_index < length && !found
                 invariant
                     right_index <= length,
                     matched.len() == left_index,
                     left_index < length,
+                    found ==> selected < length,
                     length == left.len(),
                     length == right.len(),
                 decreases length - right_index
             {
                 if !matched.contains(&right_index) && left[left_index] == right[right_index] {
-                    matched.push(right_index);
+                    selected = right_index;
                     found = true;
                 }
                 right_index += 1;
@@ -87,6 +89,8 @@ verus! {
             if !found {
                 return false;
             }
+            assert(selected < length);
+            matched.push(selected);
             left_index += 1;
         }
         true
