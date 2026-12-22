@@ -62,6 +62,8 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                length <= left.len(),
+                length <= right.len(),
                 result.len() == index,
             decreases length - index
         {
