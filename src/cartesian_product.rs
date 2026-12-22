@@ -70,10 +70,28 @@ verus! {
     }
 }
 
+#[cfg(not(verus_only))]
 fn result_with_capacity<T, U>(left_len: usize, right_len: usize) -> Vec<(T, U)> {
     match left_len.checked_mul(right_len) {
         Some(capacity) => Vec::with_capacity(capacity),
         None => Vec::new(),
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn result_with_capacity<T, U>(
+        left_len: usize,
+        right_len: usize,
+    ) -> (result: Vec<(T, U)>)
+    {
+        match left_len.checked_mul(right_len) {
+            Some(capacity) => Vec::with_capacity(capacity),
+            None => Vec::new(),
+        }
     }
 }
 
