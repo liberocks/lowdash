@@ -65,9 +65,8 @@ where
     let mut index = 0usize;
 
     while index < collection.len() {
-        let item = &collection[index];
-        if predicate(item) {
-            return Some((item, index));
+        if predicate(&collection[index]) {
+            return Some((&collection[index], index));
         }
         index += 1;
     }
