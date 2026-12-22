@@ -73,6 +73,7 @@ verus! {
                     right_index <= length,
                     matched.len() == left_index,
                     left_index < length,
+                    length == left.len(),
                     length == right.len(),
                 decreases length - right_index
             {
