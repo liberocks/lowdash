@@ -48,6 +48,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn flat_map<T, R, F>(collection: &[T], iteratee: F) -> Vec<R>
 where
     F: Fn(&T, usize) -> Vec<R>,
@@ -60,6 +61,35 @@ where
     result
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn flat_map<T, R, F>(collection: &[T], iteratee: F) -> (result: Vec<R>)
+    where
+        F: Fn(&T, usize) -> Vec<R>,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<R> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            let mapped_items = iteratee(&collection[index], index);
+            result.extend(mapped_items);
+            index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
