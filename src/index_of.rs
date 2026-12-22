@@ -63,6 +63,7 @@ use vstd::prelude::*;
 /// let index = index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
+#[cfg_attr(verus_only, verifier::exec_allows_no_decreases_clause)]
 #[cfg_attr(
     verus_only,
     verus_spec(result =>
