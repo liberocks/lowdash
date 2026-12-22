@@ -58,7 +58,7 @@ use vstd::prelude::*;
 #[cfg(verus_only)]
 verus! {
     pub fn nearest_power_of_two(cap: usize) -> (result: usize)
-        ensures result > 0, result <= (1usize << 30),
+        ensures result > 0, result <= 1_073_741_824usize,
     {
         const MAXIMUM_CAPACITY: usize = 1 << 30;
 
@@ -74,6 +74,7 @@ verus! {
         n |= n >> 16;
         #[cfg(target_pointer_width = "64")]
         {
+            assert(32usize < usize::BITS as usize);
             n |= n >> 32;
         }
 
