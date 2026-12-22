@@ -23,6 +23,7 @@
 /// let min = min_by(&empty, |a, b| a < b);
 /// assert_eq!(min, None);
 /// ```
+#[cfg(not(verus_only))]
 pub fn min_by<T, F>(collection: &[T], comparison: F) -> Option<T>
 where
     T: Clone,
@@ -41,6 +42,51 @@ where
     }
 
     Some(min)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn min_by<T, F>(collection: &[T], comparison: F) -> (result: Option<T>)
+    where
+        T: Clone,
+        F: Fn(&T, &T) -> bool,
+        requires
+            forall|i: int, j: int|
+                0 <= i < collection.len() && 0 <= j < collection.len()
+                    ==> call_requires(comparison, (&collection[i], &collection[j])),
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => true,
+            },
+    {
+        let length = collection.len();
+        if length == 0 {
+            return None;
+        }
+
+        let mut min_index = 0usize;
+        let mut index = 1usize;
+        while index < length
+            invariant
+                index <= length,
+                min_index < index,
+                length == collection.len(),
+                forall|i: int, j: int|
+                    0 <= i < collection.len() && 0 <= j < collection.len()
+                        ==> call_requires(comparison, (&collection[i], &collection[j])),
+            decreases length - index
+        {
+            if comparison(&collection[index], &collection[min_index]) {
+                min_index = index;
+            }
+            index += 1;
+        }
+        Some(collection[min_index].clone())
+    }
 }
 
 #[cfg(test)]
