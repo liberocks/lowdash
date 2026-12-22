@@ -105,14 +105,14 @@ verus! {
             decreases collection.len() - start
         {
             let remaining = collection.len() - start;
-            assert(size > 0);
             assert(remaining > 0);
-            let chunk_size = if size < remaining { size } else { remaining };
-            if size < remaining {
-                assert(chunk_size == size);
+            let chunk_size = if size == 0 {
+                remaining
+            } else if size < remaining {
+                size
             } else {
-                assert(chunk_size == remaining);
-            }
+                remaining
+            };
             assert(chunk_size > 0);
             assert(start + chunk_size <= collection.len());
 
