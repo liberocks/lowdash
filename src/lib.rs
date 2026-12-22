@@ -1,5 +1,3 @@
-#![cfg_attr(verus_only, feature(proc_macro_hygiene))]
-
 pub mod common;
 
 mod assign;
