@@ -72,7 +72,7 @@ verus! {
         F: Fn(usize) -> T,
         requires
             forall|i: int| 0 <= i < count
-                ==> call_requires(predicate, (i as usize,)),
+                ==> #[trigger] call_requires(predicate, (i as usize,)),
         ensures
             result.len() == count,
             forall|i: int| 0 <= i < count
