@@ -54,7 +54,7 @@ verus! {
             0
         },
     {
-        if size > collection.len() {
+        if size == 0 || size > collection.len() {
             return Vec::new();
         }
 
