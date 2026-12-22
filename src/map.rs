@@ -33,6 +33,7 @@
 /// let names: Vec<String> = map(&people, |p, _| p.name.clone());
 /// assert_eq!(names, vec!["Alice", "Bob", "Carol"]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn map<T, R, F>(collection: &[T], iteratee: F) -> Vec<R>
 where
     F: Fn(&T, usize) -> R,
@@ -42,6 +43,52 @@ where
         .enumerate()
         .map(|(index, item)| iteratee(item, index))
         .collect()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn map<T, R, F>(collection: &[T], iteratee: F) -> (result: Vec<R>)
+    where
+        F: Fn(&T, usize) -> R,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+        ensures
+            result.len() == collection.len(),
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_ensures(
+                    iteratee,
+                    (&collection[i], i as usize),
+                    #[trigger] result[i],
+                ),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<R> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+                forall|i: int| 0 <= i < index
+                    ==> call_ensures(
+                        iteratee,
+                        (&collection[i], i as usize),
+                        #[trigger] result[i],
+                    ),
+            decreases collection.len() - index
+        {
+            let output = iteratee(&collection[index], index);
+            result.push(output);
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
