@@ -91,9 +91,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn chunk<T>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
-    where
-        T: Clone,
+    pub fn chunk<T: Clone>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
         requires size > 0,
         ensures result.len() <= collection.len(),
     {
