@@ -53,6 +53,7 @@ use std::time::SystemTime;
 ///     })
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn earliest_by<T, F>(collection: &[T], iteratee: F) -> Option<T>
 where
     T: Clone,
@@ -80,6 +81,51 @@ where
         Some(earliest.clone())
     } else {
         Some(first)
+    }
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn earliest_by<T, F>(collection: &[T], iteratee: F) -> (result: Option<T>)
+    where
+        T: Clone,
+        F: Fn(&T) -> SystemTime,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            result.is_some() == (collection.len() > 0),
+    {
+        if collection.len() == 0 {
+            return None;
+        }
+
+        let length = collection.len();
+        let mut best_index = 0usize;
+        let mut best_time = iteratee(&collection[0]);
+        let mut index = 1usize;
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == collection.len(),
+                best_index < index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            let current_time = iteratee(&collection[index]);
+            if current_time < best_time {
+                best_index = index;
+                best_time = current_time;
+            }
+            index += 1;
+        }
+        Some(collection[best_index].clone())
     }
 }
 
