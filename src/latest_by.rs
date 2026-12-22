@@ -49,6 +49,7 @@ use std::time::SystemTime;
 /// let latest_record = latest_by(&records, |r| r.timestamp);
 /// assert_eq!(latest_record.id, 2);
 /// ```
+#[cfg(not(verus_only))]
 pub fn latest_by<T, F>(collection: &[T], iteratee: F) -> T
 where
     F: Fn(&T) -> SystemTime,
@@ -76,6 +77,49 @@ where
         first
     } else {
         collection[latest_idx].clone()
+    }
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn latest_by<T, F>(collection: &[T], iteratee: F) -> (result: T)
+    where
+        T: Clone + Default,
+        F: Fn(&T) -> SystemTime,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+    {
+        if collection.len() == 0 {
+            return T::default();
+        }
+
+        let length = collection.len();
+        let mut best_index = 0usize;
+        let mut best_time = iteratee(&collection[0]);
+        let mut index = 1usize;
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == collection.len(),
+                best_index < index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            let current_time = iteratee(&collection[index]);
+            if current_time > best_time {
+                best_index = index;
+                best_time = current_time;
+            }
+            index += 1;
+        }
+        collection[best_index].clone()
     }
 }
 
