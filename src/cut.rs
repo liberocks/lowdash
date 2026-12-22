@@ -62,14 +62,16 @@ verus! {
         let length = collection.len();
         let separator_length = separator.len();
         let last_start = length - separator_length;
+        let start_count = last_start + 1;
         let mut start = 0usize;
-        while start <= last_start
+        while start < start_count
             invariant
-                start <= last_start,
+                start <= start_count,
+                start_count == last_start + 1,
                 last_start + separator_length == length,
                 length == collection.len(),
                 separator_length == separator.len(),
-            decreases last_start - start
+            decreases start_count - start
         {
             assert(start + separator_length <= length);
             let mut offset = 0usize;
