@@ -24,6 +24,7 @@
 /// assert_eq!(nearest_power_of_two(16), 16);
 /// assert_eq!(nearest_power_of_two(17), 32);
 /// ```
+#[cfg(not(verus_only))]
 pub fn nearest_power_of_two(cap: usize) -> usize {
     const MAXIMUM_CAPACITY: usize = 1 << 30; // Example maximum capacity (adjust as needed)
 
@@ -48,6 +49,40 @@ pub fn nearest_power_of_two(cap: usize) -> usize {
         MAXIMUM_CAPACITY
     } else {
         n + 1
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn nearest_power_of_two(cap: usize) -> (result: usize)
+        ensures result > 0, result <= (1usize << 30),
+    {
+        const MAXIMUM_CAPACITY: usize = 1 << 30;
+
+        if cap == 0 {
+            return 1;
+        }
+
+        let mut n = cap - 1;
+        n |= n >> 1;
+        n |= n >> 2;
+        n |= n >> 4;
+        n |= n >> 8;
+        n |= n >> 16;
+        #[cfg(target_pointer_width = "64")]
+        {
+            n |= n >> 32;
+        }
+
+        if n >= MAXIMUM_CAPACITY {
+            MAXIMUM_CAPACITY
+        } else {
+            assert(n < MAXIMUM_CAPACITY);
+            n + 1
+        }
     }
 }
 
