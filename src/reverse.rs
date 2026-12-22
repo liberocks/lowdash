@@ -72,10 +72,13 @@ verus! {
         while offset < length
             invariant
                 offset <= length,
+                length == collection.len(),
                 result.len() == offset,
             decreases length - offset
         {
+            assert(length - offset > 0);
             let index = length - offset - 1;
+            assert(index < collection.len());
             result.push(collection[index].clone());
             offset += 1;
         }
