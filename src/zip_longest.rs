@@ -41,9 +41,13 @@ verus! {
     where
         T: Clone,
         U: Clone,
-        ensures result.len() == left.len().max(right.len()),
+        ensures result.len() == if left.len() > right.len() {
+            left.len()
+        } else {
+            right.len()
+        },
     {
-        let length = left.len().max(right.len());
+        let length = if left.len() > right.len() { left.len() } else { right.len() };
         let mut index = 0usize;
         let mut result: Vec<(Option<T>, Option<U>)> = Vec::new();
 
