@@ -41,37 +41,13 @@
 /// let result = find_index_of(&people, |p| p.age > 30);
 /// assert_eq!(result, Some((&Person { name: "Carol".to_string(), age: 35 }, 2)));
 /// ```
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg_attr(
-    verus_only,
-    verus_spec(result =>
-        requires
-            forall|i: int| 0 <= i < collection.len()
-                ==> call_requires(predicate, (&collection[i],)),
-        ensures
-            match result {
-                Some((_item, index)) => index < collection.len(),
-                None => true,
-            }
-    )
-)]
+#[cfg(not(verus_only))]
 pub fn find_index_of<T, F>(collection: &[T], predicate: F) -> Option<(&T, usize)>
 where
     F: Fn(&T) -> bool,
 {
     let mut index = 0usize;
 
-    #[cfg_attr(
-        verus_only,
-        verus_spec(
-            invariant index <= collection.len(),
-            forall|i: int| 0 <= i < collection.len()
-                ==> call_requires(predicate, (&collection[i],)),
-            decreases collection.len() - index
-        )
-    )]
     while index < collection.len() {
         if predicate(&collection[index]) {
             return Some((&collection[index], index));
@@ -80,6 +56,42 @@ where
     }
 
     None
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_index_of<T, F>(collection: &[T], predicate: F) -> (result: Option<(&T, usize)>)
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            match result {
+                Some((_item, index)) => index < collection.len(),
+                None => true,
+            },
+    {
+        let mut index = 0usize;
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases collection.len() - index
+        {
+            if predicate(&collection[index]) {
+                return Some((&collection[index], index));
+            }
+            index += 1;
+        }
+
+        None
+    }
 }
 
 #[cfg(test)]
