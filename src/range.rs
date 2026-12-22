@@ -56,10 +56,13 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                length <= i32::MAX as usize + 1,
                 result.len() == index,
             decreases length - index
         {
+            assert(index <= i32::MAX as usize);
             let signed_index = index as i64;
+            assert(signed_index <= i32::MAX as i64);
             let value = if element_num < 0 {
                 -signed_index
             } else {
