@@ -30,6 +30,7 @@
 /// let empty: Vec<i32> = vec![];
 /// assert_eq!(product(&empty), 1);
 /// ```
+#[cfg(not(verus_only))]
 pub fn product<T>(collection: &[T]) -> T
 where
     T: std::ops::Mul<Output = T> + Copy + From<u8>,
@@ -39,6 +40,31 @@ where
     }
 
     collection.iter().fold(T::from(1), |acc, &x| acc * x)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn product<T>(collection: &[T]) -> T
+    where
+        T: std::ops::Mul<Output = T> + Copy + From<u8>,
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result = T::from(1);
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+            decreases length - index
+        {
+            result = result * collection[index];
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
