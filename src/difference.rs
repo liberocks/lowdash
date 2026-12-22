@@ -23,6 +23,7 @@
 ///
 /// assert_eq!(result, vec![1, 3]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn difference<T>(collection: &[T], excluded: &[T]) -> Vec<T>
 where
     T: PartialEq + Clone,
@@ -43,6 +44,52 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn difference<T: PartialEq + Clone>(collection: &[T], excluded: &[T]) -> (result: Vec<T>)
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let excluded_length = excluded.len();
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                result.len() <= index,
+                length == collection.len(),
+                excluded_length == excluded.len(),
+            decreases length - index
+        {
+            let item = &collection[index];
+            let mut excluded_index = 0usize;
+            let mut found = false;
+            while excluded_index < excluded_length
+                invariant
+                    excluded_index <= excluded_length,
+                    excluded_length == excluded.len(),
+                    index < length,
+                    length == collection.len(),
+                decreases excluded_length - excluded_index
+            {
+                if excluded[excluded_index] == *item {
+                    found = true;
+                    break;
+                }
+                excluded_index += 1;
+            }
+            if !found {
+                result.push(item.clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
