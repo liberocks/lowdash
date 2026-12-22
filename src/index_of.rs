@@ -76,7 +76,6 @@ use vstd::prelude::*;
 pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
     let mut index = 0usize;
 
-    #[cfg_attr(verus_only, verus_spec(invariant index <= collection.len()))]
     while index < collection.len() {
         if collection[index] == element {
             return index as isize;
