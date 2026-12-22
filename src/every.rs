@@ -49,7 +49,7 @@ verus! {
             forall|i: int| 0 <= i < collection.len()
                 ==> call_requires(predicate, (&collection[i],)),
         ensures
-            result ==> collection.len() >= 0,
+            !result ==> collection.len() > 0,
     {
         let mut index = 0usize;
         while index < collection.len()
