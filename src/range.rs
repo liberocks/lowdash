@@ -46,27 +46,27 @@ verus! {
             },
     {
         let length = if element_num < 0 {
-            (-(element_num as i64)) as usize
+            -(element_num as i64)
         } else {
-            element_num as usize
+            element_num as i64
         };
-        let mut index = 0usize;
+        assert(0 <= length && length <= i32::MAX as i64 + 1);
+
+        let mut index = 0i64;
         let mut result: Vec<i32> = Vec::new();
 
         while index < length
             invariant
-                index <= length,
-                length <= i32::MAX as usize + 1,
-                result.len() == index,
+                0 <= index <= length,
+                length <= i32::MAX as i64 + 1,
+                result.len() == index as usize,
             decreases length - index
         {
-            assert(index <= i32::MAX as usize);
-            let signed_index = index as i64;
-            assert(signed_index <= i32::MAX as i64);
+            assert(index <= i32::MAX as i64);
             let value = if element_num < 0 {
-                -signed_index
+                -index
             } else {
-                signed_index
+                index
             };
             assert(value >= i32::MIN as i64 && value <= i32::MAX as i64);
             result.push(value as i32);
