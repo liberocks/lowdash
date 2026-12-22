@@ -26,6 +26,7 @@
 /// let result = subset(&numbers, 1, 3);
 /// assert_eq!(result, vec![2, 3, 4]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn subset<T>(collection: &[T], offset: isize, length: usize) -> Vec<T>
 where
     T: Clone,
