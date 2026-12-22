@@ -19,11 +19,26 @@
 /// assert!(has_key(&map, &"a"));
 /// assert!(!has_key(&map, &"c"));
 /// ```
+#[cfg(not(verus_only))]
 pub fn has_key<K, V>(map: &std::collections::HashMap<K, V>, key: &K) -> bool
 where
     K: std::cmp::Eq + std::hash::Hash,
 {
     map.contains_key(key)
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn has_key<K, V>(map: &std::collections::HashMap<K, V>, key: &K) -> bool
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+    {
+        map.contains_key(key)
+    }
 }
 
 #[cfg(test)]
