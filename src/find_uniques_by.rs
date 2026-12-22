@@ -33,6 +33,7 @@
 /// let result = find_uniques_by(&people, |p| p.age);
 /// assert_eq!(result, vec![Person { name: "Bob".to_string(), age: 30 }]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_uniques_by<T, U, F>(collection: &[T], iteratee: F) -> Vec<T>
 where
     T: Clone,
@@ -60,6 +61,72 @@ where
         .filter(|(_, key)| counts.get(key) == Some(&1))
         .map(|(item, _)| item.clone())
         .collect()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_uniques_by<T, U, F>(collection: &[T], iteratee: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        U: Eq,
+        F: Fn(&T) -> U,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut keys: Vec<U> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                keys.len() == index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            keys.push(iteratee(&collection[index]));
+            index += 1;
+        }
+
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                keys.len() == length,
+                result.len() <= index,
+                length == collection.len(),
+            decreases length - index
+        {
+            let mut other = 0usize;
+            let mut duplicate = false;
+            while other < length
+                invariant
+                    other <= length,
+                    index < length,
+                    keys.len() == length,
+                decreases length - other
+            {
+                if other != index && keys[other] == keys[index] {
+                    duplicate = true;
+                }
+                other += 1;
+            }
+
+            if !duplicate {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
