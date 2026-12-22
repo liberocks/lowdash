@@ -41,15 +41,34 @@
 /// let result = find_index_of(&people, |p| p.age > 30);
 /// assert_eq!(result, Some((&Person { name: "Carol".to_string(), age: 35 }, 2)));
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verifier::exec_allows_no_decreases_clause)]
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures
+            match result {
+                Some((_item, index)) => index < collection.len(),
+                None => true,
+            }
+    )
+)]
 pub fn find_index_of<T, F>(collection: &[T], predicate: F) -> Option<(&T, usize)>
 where
     F: Fn(&T) -> bool,
 {
-    for (i, item) in collection.iter().enumerate() {
+    let mut index = 0usize;
+
+    while index < collection.len() {
+        let item = &collection[index];
         if predicate(item) {
-            return Some((item, i));
+            return Some((item, index));
         }
+        index += 1;
     }
+
     None
 }
 
