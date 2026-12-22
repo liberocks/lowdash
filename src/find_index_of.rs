@@ -44,13 +44,12 @@
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg_attr(verus_only, verifier::exec_allows_no_decreases_clause)]
 #[cfg_attr(
     verus_only,
     verus_spec(result =>
         requires
-            forall|i: usize| i < collection.len()
-                ==> call_requires(predicate, (&collection[i as int],)),
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
         ensures
             match result {
                 Some((_item, index)) => index < collection.len(),
@@ -64,6 +63,15 @@ where
 {
     let mut index = 0usize;
 
+    #[cfg_attr(
+        verus_only,
+        verus_spec(
+            invariant index <= collection.len(),
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+            decreases collection.len() - index
+        )
+    )]
     while index < collection.len() {
         if predicate(&collection[index]) {
             return Some((&collection[index], index));
