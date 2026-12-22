@@ -40,6 +40,7 @@ verus! {
             let mut found = false;
             while collection_index < collection.len()
                 invariant collection_index <= collection.len(),
+                    subset_index < subset.len(),
                 decreases collection.len() - collection_index
             {
                 if subset[subset_index] == collection[collection_index] {
