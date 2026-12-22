@@ -52,7 +52,7 @@ impl Error for NthError {}
                 } else {
                     ((-(requested_index + 1)) as u64 + 1) <= (collection.len() as u64)
                 },
-                Err(error) => error.index == requested_index && if requested_index >= 0 {
+                Err(_) => if requested_index >= 0 {
                     (requested_index as u64) >= (collection.len() as u64)
                 } else {
                     ((-(requested_index + 1)) as u64 + 1) > (collection.len() as u64)
