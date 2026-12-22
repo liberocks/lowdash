@@ -48,6 +48,9 @@ use vstd::prelude::*;
 #[cfg_attr(
     verus_only,
     verus_spec(result =>
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
         ensures
             match result {
                 Some((_item, index)) => index < collection.len(),
