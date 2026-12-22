@@ -1,0 +1,27 @@
+name: Verus
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Verus Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustc-dev --component llvm-tools
+      - name: Install pinned Verus
+        run: |
+          archive="$RUNNER_TEMP/verus.zip"
+          curl --fail --location --silent --show-error \
+            "https://github.com/verus-lang/verus/releases/download/release/0.2026.12.20.7c69201/verus-0.2026.12.20.7c69201-x86-linux.zip" \
+            --output "$archive"
+          echo "eadaef1792343e7bb8c220d63411d228d898085f5a66bca79e15754cf443b365  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/verus-x86-linux" >> "$GITHUB_PATH"
+      - name: Verify lowdash
+        run: make verify
