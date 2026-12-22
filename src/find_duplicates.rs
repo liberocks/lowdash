@@ -40,6 +40,7 @@
 /// let result = find_duplicates(&people);
 /// assert_eq!(result, vec![Person { name: "Alice".to_string(), age: 25 }]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_duplicates<T>(collection: &[T]) -> Vec<T>
 where
     T: Clone + Eq + std::hash::Hash,
@@ -66,6 +67,47 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_duplicates<T>(collection: &[T]) -> (result: Vec<T>)
+    where
+        T: Clone + Eq,
+        ensures
+            result.len() <= collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+            decreases collection.len() - index
+        {
+            let mut previous = 0usize;
+            let mut found_previous = false;
+            while previous < index
+                invariant
+                    previous <= index,
+                decreases index - previous
+            {
+                if collection[previous] == collection[index] {
+                    found_previous = true;
+                }
+                previous += 1;
+            }
+
+            if found_previous && !result.contains(&collection[index]) {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
