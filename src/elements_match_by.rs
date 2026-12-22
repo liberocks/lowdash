@@ -16,6 +16,7 @@
 ///
 /// assert!(elements_match_by(&left, &right, |item| item.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn elements_match_by<T, K, F>(left: &[T], right: &[T], iteratee: F) -> bool
 where
     K: PartialEq,
@@ -45,6 +46,105 @@ where
     }
 
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn elements_match_by<T, K, F>(left: &[T], right: &[T], iteratee: F) -> (matches: bool)
+    where
+        K: PartialEq,
+        F: Fn(&T) -> K,
+        requires
+            forall|i: int| 0 <= i < left.len()
+                ==> call_requires(iteratee, (&left[i],)),
+            forall|i: int| 0 <= i < right.len()
+                ==> call_requires(iteratee, (&right[i],)),
+    {
+        if left.len() != right.len() {
+            return false;
+        }
+
+        let length = left.len();
+        let mut left_index = 0usize;
+        let mut left_keys: Vec<K> = Vec::new();
+        while left_index < length
+            invariant
+                left_index <= length,
+                left_keys.len() == left_index,
+                length == left.len(),
+                length == right.len(),
+                forall|i: int| 0 <= i < left.len()
+                    ==> call_requires(iteratee, (&left[i],)),
+                forall|i: int| 0 <= i < right.len()
+                    ==> call_requires(iteratee, (&right[i],)),
+            decreases length - left_index
+        {
+            left_keys.push(iteratee(&left[left_index]));
+            left_index += 1;
+        }
+
+        let mut right_index = 0usize;
+        let mut right_keys: Vec<K> = Vec::new();
+        while right_index < length
+            invariant
+                right_index <= length,
+                right_keys.len() == right_index,
+                length == right.len(),
+                forall|i: int| 0 <= i < right.len()
+                    ==> call_requires(iteratee, (&right[i],)),
+            decreases length - right_index
+        {
+            right_keys.push(iteratee(&right[right_index]));
+            right_index += 1;
+        }
+
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                left_keys.len() == length,
+                right_keys.len() == length,
+            decreases length - index
+        {
+            let mut prior = 0usize;
+            let mut left_occurrences = 0usize;
+            while prior <= index
+                invariant
+                    prior <= index + 1,
+                    left_occurrences <= prior,
+                    index < length,
+                decreases index + 1 - prior
+            {
+                if left_keys[prior] == left_keys[index] {
+                    left_occurrences += 1;
+                }
+                prior += 1;
+            }
+
+            let mut right_scan = 0usize;
+            let mut right_occurrences = 0usize;
+            while right_scan < length
+                invariant
+                    right_scan <= length,
+                    right_occurrences <= right_scan,
+                decreases length - right_scan
+            {
+                if right_keys[right_scan] == left_keys[index] {
+                    right_occurrences += 1;
+                }
+                right_scan += 1;
+            }
+
+            if right_occurrences < left_occurrences {
+                return false;
+            }
+            index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]
