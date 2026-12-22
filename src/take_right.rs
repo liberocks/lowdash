@@ -1,6 +1,7 @@
 /// Returns the final `n` elements, preserving their original order.
 ///
 /// If `n` is greater than the collection length, returns the whole collection.
+/// The result length is `min(n, collection.len())`.
 ///
 /// **Time Complexity:** O(m), where `m` is the number of returned elements.
 ///
