@@ -64,6 +64,7 @@ use std::cmp::Ordering;
 /// // Note: Any comparison with NaN returns false, so the slice is not considered sorted.
 /// assert_eq!(is_sorted(&floats), false);
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_sorted<T>(collection: &[T]) -> bool
 where
     T: PartialOrd,
@@ -75,6 +76,38 @@ where
         }
     }
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_sorted<T: PartialOrd>(collection: &[T]) -> bool {
+        if collection.len() < 2 {
+            return true;
+        }
+
+        let length = collection.len();
+        let mut index = 1usize;
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == collection.len(),
+            decreases length - index
+        {
+            assert(index > 0);
+            assert(index - 1 < collection.len());
+            assert(index < collection.len());
+            match collection[index - 1].partial_cmp(&collection[index]) {
+                Some(Ordering::Greater) | None => return false,
+                Some(Ordering::Less) | Some(Ordering::Equal) => {},
+            }
+            index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]
