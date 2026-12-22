@@ -1,3 +1,6 @@
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
 use std::error::Error;
 use std::fmt;
 
@@ -42,40 +45,40 @@ impl Error for NthError {}
     verus_spec(r =>
         ensures
             match r {
-                Ok(_) => if nth >= 0 {
-                    (nth as u64) < (collection.len() as u64)
+                Ok(_) => if requested_index >= 0 {
+                    (requested_index as u64) < (collection.len() as u64)
                 } else {
-                    ((-(nth + 1)) as u64 + 1) <= (collection.len() as u64)
+                    ((-(requested_index + 1)) as u64 + 1) <= (collection.len() as u64)
                 },
-                Err(error) => error.index == nth && if nth >= 0 {
-                    (nth as u64) >= (collection.len() as u64)
+                Err(error) => error.index == requested_index && if requested_index >= 0 {
+                    (requested_index as u64) >= (collection.len() as u64)
                 } else {
-                    ((-(nth + 1)) as u64 + 1) > (collection.len() as u64)
+                    ((-(requested_index + 1)) as u64 + 1) > (collection.len() as u64)
                 },
             }
     )
 )]
-pub fn nth<T>(collection: &[T], index: i64) -> Result<&T, NthError> {
+pub fn nth<T>(collection: &[T], requested_index: i64) -> Result<&T, NthError> {
     let len = collection.len();
 
-    let index = if index >= 0 {
-        let index = index as u64;
-        if index >= len as u64 {
-            return Err(NthError { index: index });
+    let slice_index = if requested_index >= 0 {
+        let index_from_start = requested_index as u64;
+        if index_from_start >= len as u64 {
+            return Err(NthError { index: requested_index });
         }
 
-        index as usize
+        index_from_start as usize
     } else {
         // Adding one before negating avoids overflow for i64::MIN.
-        let from_end = (-(index + 1)) as u64 + 1;
-        if from_end > len as u64 {
-            return Err(NthError { index: index });
+        let index_from_end = (-(requested_index + 1)) as u64 + 1;
+        if index_from_end > len as u64 {
+            return Err(NthError { index: requested_index });
         }
 
-        len - from_end as usize
+        len - index_from_end as usize
     };
 
-    Ok(&collection[index])
+    Ok(&collection[slice_index])
 }
 
 #[cfg(test)]
