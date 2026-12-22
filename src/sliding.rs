@@ -19,6 +19,7 @@
 ///     vec![vec![1, 2, 3], vec![3, 4, 5]],
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn sliding<T>(collection: &[T], size: usize, step: usize) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -42,6 +43,58 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn sliding<T: Clone>(collection: &[T], size: usize, step: usize) -> (result: Vec<Vec<T>>)
+        requires size > 0, step > 0,
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        if size == 0 || step == 0 || size > length {
+            return Vec::new();
+        }
+
+        let last_start = length - size;
+        let count = last_start / step + 1;
+        assert(count <= length);
+        let mut start = 0usize;
+        let mut result: Vec<Vec<T>> = Vec::new();
+        while start <= last_start
+            invariant
+                start <= last_start,
+                last_start + size == length,
+                length == collection.len(),
+                result.len() <= count,
+                count <= length,
+            decreases count - result.len()
+        {
+            assert(start + size <= length);
+            let mut window: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+            while offset < size
+                invariant
+                    offset <= size,
+                    window.len() == offset,
+                    start + size <= length,
+                    start + offset <= length,
+                decreases size - offset
+            {
+                window.push(collection[start + offset].clone());
+                offset += 1;
+            }
+            result.push(window);
+            if step > last_start - start {
+                break;
+            }
+            start += step;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
