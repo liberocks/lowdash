@@ -11,6 +11,15 @@
 /// let numbers = vec![1, 2, 3, 4, 5];
 /// assert_eq!(take(&numbers, 3), vec![1, 2, 3]);
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures result.len() == n.min(collection.len())
+    )
+)]
 pub fn take<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
