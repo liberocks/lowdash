@@ -29,60 +29,10 @@
 /// let index = index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-/// Finds the position of the first occurrence of an element in a collection.
-/// Returns -1 if the element is not found.
-///
-/// # Arguments
-/// * `collection` - Items to search.
-/// * `element` - Value to find.
-///
-/// # Returns
-/// * `isize` - The first index, or `-1` when not found.
-///
-/// # Examples
-/// ```rust
-/// use lowdash::index_of;
-/// let collection = vec![1, 2, 3, 4, 5];
-/// let index = index_of(&collection, 3);
-/// assert_eq!(index, 2);
-/// ```
-///
-/// ```rust
-/// use lowdash::index_of;
-/// let collection = vec!["apple", "banana", "cherry"];
-/// let index = index_of(&collection, "banana");
-/// assert_eq!(index, 1);
-/// ```
-///
-/// ```rust
-/// use lowdash::index_of;
-/// let collection = vec![1, 2, 3, 4, 5];
-/// let index = index_of(&collection, 6);
-/// assert_eq!(index, -1);
-/// ```
-#[cfg_attr(
-    verus_only,
-    verus_spec(result =>
-        ensures
-            result == -1 || (
-                result >= 0
-                && (result as u128) < (collection.len() as u128)
-            )
-    )
-)]
+#[cfg(not(verus_only))]
 pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
     let mut index = 0usize;
 
-    #[cfg_attr(
-        verus_only,
-        verus_spec(
-            invariant index <= collection.len(),
-            decreases collection.len() - index
-        )
-    )]
     while index < collection.len() {
         if collection[index] == element && index <= isize::MAX as usize {
             return index as isize;
@@ -91,6 +41,34 @@ pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
     }
 
     -1
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> (result: isize)
+        ensures
+            result == -1 || (
+                result >= 0
+                && (result as u128) < (collection.len() as u128)
+            ),
+    {
+        let mut index = 0usize;
+
+        while index < collection.len()
+            invariant index <= collection.len(),
+            decreases collection.len() - index
+        {
+            if collection[index] == element && index <= isize::MAX as usize {
+                return index as isize;
+            }
+            index += 1;
+        }
+
+        -1
+    }
 }
 
 #[cfg(test)]
