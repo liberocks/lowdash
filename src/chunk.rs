@@ -107,8 +107,21 @@ verus! {
             decreases collection.len() - start
         {
             let chunk_size = size.min(collection.len() - start);
+            let mut chunk: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+
+            while offset < chunk_size
+                invariant
+                    offset <= chunk_size,
+                    chunk.len() == offset,
+                decreases chunk_size - offset
+            {
+                chunk.push(collection[start + offset].clone());
+                offset += 1;
+            }
+
             let end = start + chunk_size;
-            result.push(collection[start..end].to_vec());
+            result.push(chunk);
             start = end;
         }
 
