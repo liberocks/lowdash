@@ -15,6 +15,7 @@
 /// let result = cut(&[1, 2, 3, 4], &[2, 3]);
 /// assert_eq!(result, Some((&[1][..], &[4][..])));
 /// ```
+#[cfg(not(verus_only))]
 pub fn cut<'a, T>(collection: &'a [T], separator: &[T]) -> Option<(&'a [T], &'a [T])>
 where
     T: PartialEq,
@@ -37,6 +38,64 @@ where
     }
 
     None
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn cut<'a, T>(
+        collection: &'a [T],
+        separator: &[T],
+    ) -> (result: Option<(&'a [T], &'a [T])>)
+    where
+        T: PartialEq,
+    {
+        if separator.len() == 0 {
+            return Some((&collection[0..0], collection));
+        }
+        if separator.len() > collection.len() {
+            return None;
+        }
+
+        let length = collection.len();
+        let separator_length = separator.len();
+        let last_start = length - separator_length;
+        let mut start = 0usize;
+        while start <= last_start
+            invariant
+                start <= last_start,
+                last_start + separator_length == length,
+                length == collection.len(),
+                separator_length == separator.len(),
+            decreases last_start - start
+        {
+            assert(start + separator_length <= length);
+            let mut offset = 0usize;
+            let mut matches = true;
+            while offset < separator_length && matches
+                invariant
+                    offset <= separator_length,
+                    start + separator_length <= length,
+                    separator_length == separator.len(),
+                decreases separator_length - offset
+            {
+                assert(offset < separator_length);
+                assert(start + offset < length);
+                if collection[start + offset] != separator[offset] {
+                    matches = false;
+                }
+                offset += 1;
+            }
+
+            if matches {
+                return Some((&collection[0..start], &collection[start + separator_length..]));
+            }
+            start += 1;
+        }
+        None
+    }
 }
 
 #[cfg(test)]
