@@ -46,9 +46,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn windows<T>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
-    where
-        T: Clone,
+    pub fn windows<T: Clone>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
         requires size > 0,
         ensures result.len() == if size <= collection.len() {
             collection.len() - size + 1
