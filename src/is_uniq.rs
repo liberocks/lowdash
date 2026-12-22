@@ -45,6 +45,7 @@ verus! {
             while earlier < index
                 invariant
                     earlier <= index,
+                    index < length,
                     index <= length,
                     length == collection.len(),
                 decreases index - earlier
