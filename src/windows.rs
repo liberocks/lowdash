@@ -60,16 +60,19 @@ verus! {
             return Vec::new();
         }
 
-        let count = collection.len() - size + 1;
+        let last_start = collection.len() - size;
+        let count = last_start + 1;
         let mut start = 0usize;
         let mut result: Vec<Vec<T>> = Vec::new();
 
-        while start < count
+        while start <= last_start
             invariant
                 start <= count,
                 result.len() == start,
             decreases count - start
         {
+            assert(start + size <= collection.len());
+
             let mut window: Vec<T> = Vec::new();
             let mut offset = 0usize;
 
@@ -77,6 +80,7 @@ verus! {
                 invariant
                     offset <= size,
                     window.len() == offset,
+                    start + offset <= collection.len(),
                 decreases size - offset
             {
                 window.push(collection[start + offset].clone());
