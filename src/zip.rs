@@ -49,9 +49,13 @@ verus! {
     where
         T: Clone,
         U: Clone,
-        ensures result.len() == left.len().min(right.len()),
+        ensures result.len() == if left.len() < right.len() {
+            left.len()
+        } else {
+            right.len()
+        },
     {
-        let length = left.len().min(right.len());
+        let length = if left.len() < right.len() { left.len() } else { right.len() };
         let mut index = 0usize;
         let mut result: Vec<(T, U)> = Vec::new();
 
