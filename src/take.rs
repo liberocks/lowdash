@@ -37,6 +37,7 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                length <= collection.len(),
                 result.len() == index,
             decreases length - index
         {
