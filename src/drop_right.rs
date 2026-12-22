@@ -68,6 +68,7 @@ verus! {
         while index < end
             invariant
                 index <= end,
+                end <= collection.len(),
                 result.len() == index,
             decreases end - index
         {
