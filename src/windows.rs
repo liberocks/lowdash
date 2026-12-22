@@ -68,6 +68,7 @@ verus! {
         while start <= last_start
             invariant
                 start <= count,
+                count == last_start + 1,
                 count <= collection.len(),
                 last_start + size == collection.len(),
                 result.len() == start,
