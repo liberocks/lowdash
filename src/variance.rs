@@ -11,6 +11,7 @@
 ///
 /// assert_eq!(variance(&[1.0, 2.0, 3.0, 4.0, 5.0]), Some(2.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn variance<T>(collection: &[T]) -> Option<f64>
 where
     T: Copy + Into<f64>,
@@ -35,6 +36,43 @@ where
     Some(sum_squared_differences / count)
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn variance<T>(collection: &[T]) -> (result: Option<f64>)
+    where
+        T: Copy + Into<f64>,
+        ensures result.is_some() ==> collection.len() > 0,
+    {
+        if collection.len() == 0 {
+            return None;
+        }
+
+        let length = collection.len();
+        let mut count = 0.0;
+        let mut mean = 0.0;
+        let mut sum_squared_differences = 0.0;
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+            decreases length - index
+        {
+            let value = collection[index].into();
+            count += 1.0;
+            let difference_from_mean = value - mean;
+            mean += difference_from_mean / count;
+            let updated_difference = value - mean;
+            sum_squared_differences += difference_from_mean * updated_difference;
+            index += 1;
+        }
+        Some(sum_squared_differences / count)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
