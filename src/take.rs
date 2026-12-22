@@ -12,20 +12,40 @@
 /// let numbers = vec![1, 2, 3, 4, 5];
 /// assert_eq!(take(&numbers, 3), vec![1, 2, 3]);
 /// ```
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg_attr(
-    verus_only,
-    verus_spec(result =>
-        ensures result.len() == n.min(collection.len())
-    )
-)]
+#[cfg(not(verus_only))]
 pub fn take<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
 {
     collection[..n.min(collection.len())].to_vec()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn take<T>(collection: &[T], n: usize) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures result.len() == if n < collection.len() { n } else { collection.len() },
+    {
+        let length = if n < collection.len() { n } else { collection.len() };
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < length
+            invariant
+                index <= length,
+                result.len() == index,
+            decreases length - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
