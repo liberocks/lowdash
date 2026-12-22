@@ -79,6 +79,7 @@ verus! {
                     window.len() == offset,
                     start + size <= length,
                     start + offset <= length,
+                    length == collection.len(),
                 decreases size - offset
             {
                 assert(offset < size);
