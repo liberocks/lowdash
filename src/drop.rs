@@ -33,6 +33,20 @@
 /// let result = drop(&letters, 10);
 /// assert_eq!(result, vec![]);
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures
+            result.len() == if n < collection.len() {
+                collection.len() - n
+            } else {
+                0
+            }
+    )
+)]
 pub fn drop<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
