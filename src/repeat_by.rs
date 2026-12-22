@@ -90,6 +90,7 @@ verus! {
                     ==> call_ensures(predicate, (i as usize,), #[trigger] result[i]),
             decreases count - index
         {
+            assert(call_requires(predicate, (index,)));
             let output = predicate(index);
             result.push(output);
             index += 1;
