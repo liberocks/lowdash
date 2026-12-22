@@ -34,20 +34,7 @@
 /// let result = drop_right(&letters, 10);
 /// assert_eq!(result, vec![]);
 /// ```
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg_attr(
-    verus_only,
-    verus_spec(result =>
-        ensures
-            result.len() == if n < collection.len() {
-                collection.len() - n
-            } else {
-                0
-            }
-    )
-)]
+#[cfg(not(verus_only))]
 pub fn drop_right<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
@@ -56,6 +43,39 @@ where
         Vec::new()
     } else {
         collection[..collection.len() - n].to_vec()
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn drop_right<T>(collection: &[T], n: usize) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures
+            result.len() == if n < collection.len() {
+                collection.len() - n
+            } else {
+                0
+            },
+    {
+        let end = if n < collection.len() { collection.len() - n } else { 0 };
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < end
+            invariant
+                index <= end,
+                result.len() == index,
+            decreases end - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+
+        result
     }
 }
 
