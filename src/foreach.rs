@@ -32,12 +32,40 @@
 /// foreach(&people, |p, _| names.push(p.name.clone()));
 /// assert_eq!(names, vec!["Alice", "Bob", "Carol"]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn foreach<T, F>(collection: &[T], mut iteratee: F)
 where
     F: FnMut(&T, usize),
 {
     for (index, item) in collection.iter().enumerate() {
         iteratee(item, index);
+    }
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn foreach<T, F>(collection: &[T], mut iteratee: F)
+    where
+        F: FnMut(&T, usize),
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+    {
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            iteratee(&collection[index], index);
+            index += 1;
+        }
     }
 }
 
