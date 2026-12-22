@@ -93,6 +93,7 @@ verus! {
             while previous < index
                 invariant
                     previous <= index,
+                    index < collection.len(),
                 decreases index - previous
             {
                 if collection[previous] == collection[index] {
