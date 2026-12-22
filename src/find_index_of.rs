@@ -49,7 +49,7 @@ use vstd::prelude::*;
     verus_only,
     verus_spec(result =>
         requires
-            forall|i: int| 0 <= i < collection.len()
+            forall|i: usize| i < collection.len()
                 ==> call_requires(predicate, (&collection[i],)),
         ensures
             match result {
