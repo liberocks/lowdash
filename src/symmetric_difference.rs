@@ -67,6 +67,7 @@ verus! {
                 while output_index < result.len() && !already_output
                     invariant
                         output_index <= result.len(),
+                    index < source.len(),
                     decreases result.len() - output_index
                 {
                     if result[output_index] == source[index] {
@@ -81,6 +82,7 @@ verus! {
                     while left_index < left.len()
                         invariant
                             left_index <= left.len(),
+                            index < source.len(),
                         decreases left.len() - left_index
                     {
                         if left[left_index] == source[index] {
@@ -94,6 +96,7 @@ verus! {
                     while right_index < right.len()
                         invariant
                             right_index <= right.len(),
+                            index < source.len(),
                         decreases right.len() - right_index
                     {
                         if right[right_index] == source[index] {
