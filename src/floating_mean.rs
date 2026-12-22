@@ -12,6 +12,7 @@
 /// assert_eq!(floating_mean(&[1.0, 2.0, 3.0]), Some(2.0));
 /// assert_eq!(floating_mean(&[]), None);
 /// ```
+#[cfg(not(verus_only))]
 pub fn floating_mean(values: &[f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -30,6 +31,41 @@ pub fn floating_mean(values: &[f64]) -> Option<f64> {
     }
 
     Some((sum + compensation) / values.len() as f64)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn floating_mean(values: &[f64]) -> Option<f64> {
+        let length = values.len();
+        if length == 0 {
+            return None;
+        }
+
+        let mut index = 0usize;
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+        while index < length
+            invariant
+                index <= length,
+                length == values.len(),
+            decreases length - index
+        {
+            let value = values[index];
+            let next = sum + value;
+            if sum.abs() >= value.abs() {
+                compensation += (sum - next) + value;
+            } else {
+                compensation += (value - next) + sum;
+            }
+            sum = next;
+            index += 1;
+        }
+
+        Some((sum + compensation) / length as f64)
+    }
 }
 
 #[cfg(test)]
