@@ -42,12 +42,27 @@ use crate::first::first;
 /// let first_person = first_or_empty(&empty_people);
 /// assert_eq!(first_person, Person::default());
 /// ```
+#[cfg(not(verus_only))]
 pub fn first_or_empty<T>(collection: &[T]) -> T
 where
     T: Clone + Default,
 {
     let (item, _) = first(collection);
     item
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn first_or_empty<T: Clone + Default>(collection: &[T]) -> T {
+        if collection.len() == 0 {
+            T::default()
+        } else {
+            collection[0].clone()
+        }
+    }
 }
 
 #[cfg(test)]
