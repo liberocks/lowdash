@@ -52,10 +52,18 @@ pub fn is_collection_float(collection: &[Box<dyn std::any::Any>]) -> bool {
 ///
 /// * `bool` - Whether `T` is a floating-point type.
 #[allow(dead_code)]
+#[cfg(not(verus_only))]
 pub fn is_floats<T: 'static>() -> bool {
     TypeId::of::<T>() == TypeId::of::<f32>() || TypeId::of::<T>() == TypeId::of::<f64>()
 }
 
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_floats<T: 'static>() -> bool {
+        TypeId::of::<T>() == TypeId::of::<f32>() || TypeId::of::<T>() == TypeId::of::<f64>()
+    }
+}
 /// Returns a pseudo-random index below `maximum`.
 ///
 /// # Arguments
