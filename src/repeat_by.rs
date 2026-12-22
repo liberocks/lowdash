@@ -85,7 +85,7 @@ verus! {
                 index <= count,
                 result.len() == index,
                 forall|i: int| 0 <= i < count
-                    ==> call_requires(predicate, (i as usize,)),
+                    ==> #[trigger] call_requires(predicate, (i as usize,)),
                 forall|i: int| 0 <= i < index
                     ==> call_ensures(predicate, (i as usize,), #[trigger] result[i]),
             decreases count - index
