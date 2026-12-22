@@ -106,7 +106,11 @@ verus! {
                 result.len() <= start,
             decreases collection.len() - start
         {
-            let chunk_size = size.min(collection.len() - start);
+            let remaining = collection.len() - start;
+            let chunk_size = if size < remaining { size } else { remaining };
+            assert(chunk_size > 0);
+            assert(start + chunk_size <= collection.len());
+
             let mut chunk: Vec<T> = Vec::new();
             let mut offset = 0usize;
 
@@ -114,6 +118,7 @@ verus! {
                 invariant
                     offset <= chunk_size,
                     chunk.len() == offset,
+                    start + offset <= collection.len(),
                 decreases chunk_size - offset
             {
                 chunk.push(collection[start + offset].clone());
