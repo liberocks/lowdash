@@ -57,6 +57,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn flatten<T, Slice>(collection: &[Slice]) -> Vec<T>
 where
     Slice: AsRef<[T]>,
@@ -70,6 +71,40 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn flatten<T, Slice>(collection: &[Slice]) -> (result: Vec<T>)
+    where
+        Slice: AsRef<[T]>,
+        T: Clone,
+    {
+        let mut outer_index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while outer_index < collection.len()
+            invariant
+                outer_index <= collection.len(),
+            decreases collection.len() - outer_index
+        {
+            let current = collection[outer_index].as_ref();
+            let mut inner_index = 0usize;
+            while inner_index < current.len()
+                invariant
+                    inner_index <= current.len(),
+                    outer_index < collection.len(),
+            decreases current.len() - inner_index
+            {
+                result.push(current[inner_index].clone());
+                inner_index += 1;
+            }
+            outer_index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
