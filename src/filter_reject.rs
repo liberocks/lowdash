@@ -54,6 +54,7 @@
 ///     Person { name: "Alice".to_string(), age: 25 },
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn filter_reject<T, F>(collection: &[T], predicate: F) -> (Vec<T>, Vec<T>)
 where
     T: Clone,
@@ -71,6 +72,46 @@ where
     }
 
     (kept, rejected)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn filter_reject<T: Clone, F>(collection: &[T], predicate: F) -> (result: (Vec<T>, Vec<T>))
+    where
+        F: Fn(&T, usize) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i], i as usize)),
+        ensures
+            result.0.len() <= collection.len(),
+            result.1.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut kept: Vec<T> = Vec::new();
+        let mut rejected: Vec<T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                kept.len() <= index,
+                rejected.len() <= index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i], i as usize)),
+            decreases length - index
+        {
+            if predicate(&collection[index], index) {
+                kept.push(collection[index].clone());
+            } else {
+                rejected.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        (kept, rejected)
+    }
 }
 
 #[cfg(test)]
