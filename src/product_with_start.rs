@@ -17,6 +17,7 @@ use std::ops::Mul;
 /// assert_eq!(product_with_start(&[2, 3, 4], 10), 240);
 /// assert_eq!(product_with_start::<i32>(&[], 10), 10);
 /// ```
+#[cfg(not(verus_only))]
 pub fn product_with_start<T>(values: &[T], start: T) -> T
 where
     T: Copy + Mul<Output = T>,
@@ -25,6 +26,31 @@ where
         .iter()
         .copied()
         .fold(start, |result, value| result * value)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn product_with_start<T>(values: &[T], start: T) -> T
+    where
+        T: Copy + Mul<Output = T>,
+    {
+        let length = values.len();
+        let mut index = 0usize;
+        let mut result = start;
+        while index < length
+            invariant
+                index <= length,
+                length == values.len(),
+            decreases length - index
+        {
+            result = result * values[index];
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
