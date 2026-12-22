@@ -13,6 +13,7 @@
 /// assert!(elements_match(&[1, 2, 1], &[1, 1, 2]));
 /// assert!(!elements_match(&[1, 2], &[1, 1]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn elements_match<T>(left: &[T], right: &[T]) -> bool
 where
     T: PartialEq,
@@ -39,6 +40,62 @@ where
     }
 
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn elements_match<T>(left: &[T], right: &[T]) -> (matches: bool)
+    where
+        T: PartialEq,
+    {
+        if left.len() != right.len() {
+            return false;
+        }
+
+        let mut left_index = 0usize;
+        while left_index < left.len()
+            invariant
+                left_index <= left.len(),
+            decreases left.len() - left_index
+        {
+            let mut prior = 0usize;
+            let mut left_occurrences = 0usize;
+            while prior <= left_index
+                invariant
+                    prior <= left_index + 1,
+                    left_occurrences <= prior,
+                decreases left_index + 1 - prior
+            {
+                if left[prior] == left[left_index] {
+                    left_occurrences += 1;
+                }
+                prior += 1;
+            }
+
+            let mut right_index = 0usize;
+            let mut right_occurrences = 0usize;
+            while right_index < right.len()
+                invariant
+                    right_index <= right.len(),
+                    right_occurrences <= right_index,
+                decreases right.len() - right_index
+            {
+                if right[right_index] == left[left_index] {
+                    right_occurrences += 1;
+                }
+                right_index += 1;
+            }
+
+            if right_occurrences < left_occurrences {
+                return false;
+            }
+            left_index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]
