@@ -48,6 +48,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn repeat_by<T, F>(count: usize, predicate: F) -> Vec<T>
 where
     F: Fn(usize) -> T,
@@ -59,6 +60,42 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn repeat_by<T, F>(count: usize, predicate: F) -> (result: Vec<T>)
+    where
+        F: Fn(usize) -> T,
+        requires
+            forall|i: int| 0 <= i < count
+                ==> call_requires(predicate, (i as usize,)),
+        ensures
+            result.len() == count,
+            forall|i: int| 0 <= i < count
+                ==> call_ensures(predicate, (i as usize,), #[trigger] result[i]),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < count
+            invariant
+                index <= count,
+                result.len() == index,
+                forall|i: int| 0 <= i < count
+                    ==> call_requires(predicate, (i as usize,)),
+                forall|i: int| 0 <= i < index
+                    ==> call_ensures(predicate, (i as usize,), #[trigger] result[i]),
+            decreases count - index
+        {
+            let output = predicate(index);
+            result.push(output);
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
