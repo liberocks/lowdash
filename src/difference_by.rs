@@ -14,6 +14,7 @@
 /// let numbers = [11, 12, 13, 12];
 /// assert_eq!(difference_by(&numbers, &[2], |number| *number % 10), vec![11, 13]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn difference_by<T, K, F>(collection: &[T], excluded: &[T], iteratee: F) -> Vec<T>
 where
     T: Clone,
@@ -41,6 +42,90 @@ where
     result
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn difference_by<T, K, F>(collection: &[T], excluded: &[T], iteratee: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        K: Eq + std::hash::Hash,
+        F: Fn(&T) -> K,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+            forall|i: int| 0 <= i < excluded.len()
+                ==> call_requires(iteratee, (&excluded[i],)),
+        ensures result.len() <= collection.len(),
+    {
+        let mut result: Vec<T> = Vec::new();
+        if collection.len() == 0 {
+            return result;
+        }
+
+        if excluded.len() == 0 {
+            let mut copy_index = 0usize;
+            while copy_index < collection.len()
+                invariant
+                    copy_index <= collection.len(),
+                    result.len() == copy_index,
+                decreases collection.len() - copy_index
+            {
+                result.push(collection[copy_index].clone());
+                copy_index += 1;
+            }
+            return result;
+        }
+
+        let mut excluded_keys: Vec<K> = Vec::new();
+        let mut excluded_index = 0usize;
+        while excluded_index < excluded.len()
+            invariant
+                excluded_index <= excluded.len(),
+                excluded_keys.len() == excluded_index,
+                forall|i: int| 0 <= i < excluded.len()
+                    ==> call_requires(iteratee, (&excluded[i],)),
+            decreases excluded.len() - excluded_index
+        {
+            excluded_keys.push(iteratee(&excluded[excluded_index]));
+            excluded_index += 1;
+        }
+
+        let mut collection_index = 0usize;
+        while collection_index < collection.len()
+            invariant
+                collection_index <= collection.len(),
+                result.len() <= collection_index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+                forall|i: int| 0 <= i < excluded.len()
+                    ==> call_requires(iteratee, (&excluded[i],)),
+            decreases collection.len() - collection_index
+        {
+            let key = iteratee(&collection[collection_index]);
+            let mut key_index = 0usize;
+            let mut found = false;
+            while key_index < excluded_keys.len() && !found
+                invariant
+                    key_index <= excluded_keys.len(),
+                    collection_index < collection.len(),
+                decreases excluded_keys.len() - key_index
+            {
+                if excluded_keys[key_index] == key {
+                    found = true;
+                }
+                key_index += 1;
+            }
+            if !found {
+                result.push(collection[collection_index].clone());
+            }
+            collection_index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
