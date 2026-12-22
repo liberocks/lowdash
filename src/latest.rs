@@ -18,6 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// let latest_time = latest(&[now, later]);
 /// assert_eq!(latest_time, later);
 /// ```
+#[cfg(not(verus_only))]
 pub fn latest(times: &[SystemTime]) -> SystemTime {
     if times.is_empty() {
         return UNIX_EPOCH;
@@ -30,6 +31,37 @@ pub fn latest(times: &[SystemTime]) -> SystemTime {
         }
     }
     max
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn latest(times: &[SystemTime]) -> SystemTime {
+        if times.len() == 0 {
+            return UNIX_EPOCH;
+        }
+
+        let length = times.len();
+        let mut index = 1usize;
+        let mut latest_time = times[0];
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == times.len(),
+            decreases length - index
+        {
+            let current = times[index];
+            if current > latest_time {
+                latest_time = current;
+            }
+            index += 1;
+        }
+        latest_time
+    }
 }
 
 #[cfg(test)]
