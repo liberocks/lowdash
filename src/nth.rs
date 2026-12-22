@@ -37,14 +37,43 @@ impl Error for NthError {}
 /// let result = nth(&numbers, 10);
 /// assert!(result.is_err());
 /// ```
+#[cfg_attr(
+    verus_only,
+    verus_spec(r =>
+        ensures
+            match r {
+                Ok(_) => if nth >= 0 {
+                    (nth as u64) < (collection.len() as u64)
+                } else {
+                    ((-(nth + 1)) as u64 + 1) <= (collection.len() as u64)
+                },
+                Err(error) => error.index == nth && if nth >= 0 {
+                    (nth as u64) >= (collection.len() as u64)
+                } else {
+                    ((-(nth + 1)) as u64 + 1) > (collection.len() as u64)
+                },
+            }
+    )
+)]
 pub fn nth<T>(collection: &[T], nth: i64) -> Result<&T, NthError> {
-    let len = collection.len() as i64;
+    let len = collection.len();
 
-    if nth >= len || -nth > len {
-        return Err(NthError { index: nth });
-    }
+    let index = if nth >= 0 {
+        let index = nth as u64;
+        if index >= len as u64 {
+            return Err(NthError { index: nth });
+        }
 
-    let index = if nth >= 0 { nth } else { len + nth } as usize;
+        index as usize
+    } else {
+        // Adding one before negating avoids overflow for i64::MIN.
+        let from_end = (-(nth + 1)) as u64 + 1;
+        if from_end > len as u64 {
+            return Err(NthError { index: nth });
+        }
+
+        len - from_end as usize
+    };
 
     Ok(&collection[index])
 }
@@ -79,6 +108,13 @@ mod tests {
         let collection = vec![1, 2, 3];
         let result = nth(&collection, -5);
         assert_eq!(result.unwrap_err(), NthError { index: -5 });
+    }
+
+    #[test]
+    fn test_nth_i64_min_returns_error_without_overflow() {
+        let collection = vec![1, 2, 3];
+        let result = nth(&collection, i64::MIN);
+        assert_eq!(result.unwrap_err(), NthError { index: i64::MIN });
     }
 
     #[test]
