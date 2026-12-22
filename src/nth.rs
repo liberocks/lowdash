@@ -9,6 +9,12 @@ pub struct NthError {
     index: i64,
 }
 
+#[cfg(verus_only)]
+verus! {
+    #[verifier::external_type_specification]
+    pub struct ExNthError(NthError);
+}
+
 impl fmt::Display for NthError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "nth: {} out of slice bounds", self.index)
