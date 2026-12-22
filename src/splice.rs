@@ -57,6 +57,7 @@
 /// let result = splice(&numbers, -10, &elements);
 /// assert_eq!(result, vec![99, 1, 2, 3, 4, 5]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn splice<T>(collection: &[T], i: isize, elements: &[T]) -> Vec<T>
 where
     T: Clone,
@@ -90,6 +91,73 @@ where
     output.extend_from_slice(&collection[usize_index..]);
 
     output
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn splice<T>(collection: &[T], i: isize, elements: &[T]) -> (result: Vec<T>)
+    where
+        T: Clone,
+    {
+        let length = collection.len();
+        let start = if i < 0 {
+            let distance = (-(i + 1)) as usize + 1;
+            if distance > length {
+                0
+            } else {
+                length - distance
+            }
+        } else {
+            let positive_index = i as usize;
+            if positive_index > length {
+                length
+            } else {
+                positive_index
+            }
+        };
+
+        let mut result: Vec<T> = Vec::new();
+        let mut source_index = 0usize;
+        while source_index < start
+            invariant
+                source_index <= start,
+                start <= length,
+                length == collection.len(),
+                result.len() == source_index,
+            decreases start - source_index
+        {
+            result.push(collection[source_index].clone());
+            source_index += 1;
+        }
+
+        let mut element_index = 0usize;
+        while element_index < elements.len()
+            invariant
+                element_index <= elements.len(),
+                result.len() == start + element_index,
+                start <= length,
+            decreases elements.len() - element_index
+        {
+            result.push(elements[element_index].clone());
+            element_index += 1;
+        }
+
+        let mut tail_index = start;
+        while tail_index < length
+            invariant
+                start <= tail_index,
+                tail_index <= length,
+                length == collection.len(),
+            decreases length - tail_index
+        {
+            result.push(collection[tail_index].clone());
+            tail_index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
