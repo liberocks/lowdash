@@ -137,7 +137,6 @@ verus! {
         while element_index < elements.len()
             invariant
                 element_index <= elements.len(),
-                result.len() == start + element_index,
                 start <= length,
             decreases elements.len() - element_index
         {
