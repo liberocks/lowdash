@@ -80,6 +80,7 @@ verus! {
                 invariant
                     offset <= size,
                     window.len() == offset,
+                    start + size <= collection.len(),
                     start + offset <= collection.len(),
                 decreases size - offset
             {
