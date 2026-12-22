@@ -23,6 +23,7 @@ use std::time::SystemTime;
 /// let earliest_time = earliest(&times);
 /// assert_eq!(earliest_time, Some(t1));
 /// ```
+#[cfg(not(verus_only))]
 pub fn earliest(times: &[SystemTime]) -> Option<SystemTime> {
     if times.is_empty() {
         return None;
@@ -37,6 +38,37 @@ pub fn earliest(times: &[SystemTime]) -> Option<SystemTime> {
     }
 
     Some(min)
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn earliest(times: &[SystemTime]) -> (result: Option<SystemTime>) {
+        if times.len() == 0 {
+            return None;
+        }
+
+        let length = times.len();
+        let mut index = 1usize;
+        let mut earliest_time = times[0];
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == times.len(),
+            decreases length - index
+        {
+            let current = times[index];
+            if current < earliest_time {
+                earliest_time = current;
+            }
+            index += 1;
+        }
+        Some(earliest_time)
+    }
 }
 
 #[cfg(test)]
