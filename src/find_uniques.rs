@@ -88,6 +88,7 @@ verus! {
             while other < collection.len()
                 invariant
                     other <= collection.len(),
+                    index < collection.len(),
                 decreases collection.len() - other
             {
                 if other != index && collection[other] == collection[index] {
