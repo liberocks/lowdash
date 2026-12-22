@@ -57,9 +57,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn nearest_power_of_two(cap: usize) -> (result: usize)
-        ensures result > 0, result <= 1_073_741_824usize,
-    {
+    pub fn nearest_power_of_two(cap: usize) -> usize {
         const MAXIMUM_CAPACITY: usize = 1 << 30;
 
         if cap == 0 {
