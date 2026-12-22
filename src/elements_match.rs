@@ -55,41 +55,35 @@ verus! {
             return false;
         }
 
+        let length = left.len();
         let mut left_index = 0usize;
-        while left_index < left.len()
+        let mut matched: Vec<usize> = Vec::new();
+        while left_index < length
             invariant
-                left_index <= left.len(),
-            decreases left.len() - left_index
+                left_index <= length,
+                matched.len() == left_index,
+                length == left.len(),
+                length == right.len(),
+            decreases length - left_index
         {
-            let mut prior = 0usize;
-            let mut left_occurrences = 0usize;
-            while prior <= left_index
-                invariant
-                    prior <= left_index + 1,
-                    left_occurrences <= prior,
-                decreases left_index + 1 - prior
-            {
-                if left[prior] == left[left_index] {
-                    left_occurrences += 1;
-                }
-                prior += 1;
-            }
-
             let mut right_index = 0usize;
-            let mut right_occurrences = 0usize;
-            while right_index < right.len()
+            let mut found = false;
+            while right_index < length && !found
                 invariant
-                    right_index <= right.len(),
-                    right_occurrences <= right_index,
-                decreases right.len() - right_index
+                    right_index <= length,
+                    matched.len() == left_index,
+                    left_index < length,
+                    length == right.len(),
+                decreases length - right_index
             {
-                if right[right_index] == left[left_index] {
-                    right_occurrences += 1;
+                if !matched.contains(&right_index) && left[left_index] == right[right_index] {
+                    matched.push(right_index);
+                    found = true;
                 }
                 right_index += 1;
             }
 
-            if right_occurrences < left_occurrences {
+            if !found {
                 return false;
             }
             left_index += 1;
@@ -97,7 +91,6 @@ verus! {
         true
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
