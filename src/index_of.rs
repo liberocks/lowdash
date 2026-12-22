@@ -1,3 +1,6 @@
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
 /// Finds the position of the first occurrence of an element in a collection.
 /// Returns -1 if the element is not found.
 ///
@@ -29,12 +32,27 @@
 /// let index = index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures
+            result == -1 || (
+                result >= 0
+                && (result as u128) < (collection.len() as u128)
+            )
+    )
+)]
 pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
-    for (i, item) in collection.iter().enumerate() {
-        if *item == element {
-            return i as isize;
+    let mut index = 0usize;
+
+    #[cfg_attr(verus_only, verus_spec(invariant index <= collection.len()))]
+    while index < collection.len() {
+        if collection[index] == element {
+            return index as isize;
         }
+        index += 1;
     }
+
     -1
 }
 
