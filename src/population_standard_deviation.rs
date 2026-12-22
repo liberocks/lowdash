@@ -13,6 +13,7 @@
 /// let result = population_standard_deviation(&[1.0, 2.0, 3.0]);
 /// assert!((result.unwrap() - (2.0_f64 / 3.0).sqrt()).abs() < 1e-12);
 /// ```
+#[cfg(not(verus_only))]
 pub fn population_standard_deviation(values: &[f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -36,6 +37,50 @@ pub fn population_standard_deviation(values: &[f64]) -> Option<f64> {
     result.is_finite().then_some(result)
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn population_standard_deviation(values: &[f64]) -> (result: Option<f64>)
+        ensures result.is_some() ==> values.len() > 0,
+    {
+        if values.len() == 0 {
+            return None;
+        }
+
+        let length = values.len();
+        let mut count = 0.0;
+        let mut mean = 0.0;
+        let mut sum_squared_differences = 0.0;
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == values.len(),
+            decreases length - index
+        {
+            let value = values[index];
+            if !value.is_finite() {
+                return None;
+            }
+            count += 1.0;
+            let difference_from_mean = value - mean;
+            mean += difference_from_mean / count;
+            let updated_difference = value - mean;
+            sum_squared_differences += difference_from_mean * updated_difference;
+            index += 1;
+        }
+
+        let result = (sum_squared_differences / count).sqrt();
+        if result.is_finite() {
+            Some(result)
+        } else {
+            None
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
