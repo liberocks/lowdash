@@ -16,6 +16,7 @@
 /// assert_eq!(permutation_count(5, 0), Some(1));
 /// assert_eq!(permutation_count(2, 3), Some(0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn permutation_count(n: u64, k: u64) -> Option<u128> {
     if k > n {
         return Some(0);
@@ -27,6 +28,35 @@ pub fn permutation_count(n: u64, k: u64) -> Option<u128> {
     }
 
     Some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn permutation_count(n: u64, k: u64) -> Option<u128> {
+        if k > n {
+            return Some(0);
+        }
+
+        let mut result = 1u128;
+        let mut offset = 0u64;
+        while offset < k
+            invariant
+                offset <= k,
+                k <= n,
+            decreases k - offset
+        {
+            let factor = (n - offset) as u128;
+            match result.checked_mul(factor) {
+                Some(next) => result = next,
+                None => return None,
+            }
+            offset += 1;
+        }
+        Some(result)
+    }
 }
 
 #[cfg(test)]
