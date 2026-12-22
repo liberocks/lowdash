@@ -104,7 +104,6 @@ verus! {
                     invariant
                         collection_index <= collections.len(),
                         item_index < first.len(),
-                        first.len() >= 0,
                     decreases collections.len() - collection_index
                 {
                     let current = collections[collection_index].as_ref();
