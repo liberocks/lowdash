@@ -66,6 +66,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn interleave<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
     Slice: AsRef<[T]>,
@@ -97,6 +98,56 @@ where
     result
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn interleave<T, Slice>(collections: &[Slice]) -> (result: Vec<T>)
+    where
+        Slice: AsRef<[T]>,
+        T: Clone,
+    {
+        let mut max_size = 0usize;
+        let mut collection_index = 0usize;
+        while collection_index < collections.len()
+            invariant
+                collection_index <= collections.len(),
+            decreases collections.len() - collection_index
+        {
+            let size = collections[collection_index].as_ref().len();
+            if size > max_size {
+                max_size = size;
+            }
+            collection_index += 1;
+        }
+
+        let mut round = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while round < max_size
+            invariant
+                round <= max_size,
+            decreases max_size - round
+        {
+            let mut item_collection_index = 0usize;
+            while item_collection_index < collections.len()
+                invariant
+                    item_collection_index <= collections.len(),
+                    round < max_size,
+            decreases collections.len() - item_collection_index
+            {
+                let current = collections[item_collection_index].as_ref();
+                if round < current.len() {
+                    result.push(current[round].clone());
+                }
+                item_collection_index += 1;
+            }
+            round += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
