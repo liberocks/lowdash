@@ -1,6 +1,3 @@
-#[cfg(verus_only)]
-use verus_builtin_macros::verus_spec;
-
 use std::error::Error;
 use std::fmt;
 
@@ -58,21 +55,21 @@ impl Error for NthError {}
             }
     )
 )]
-pub fn nth<T>(collection: &[T], nth: i64) -> Result<&T, NthError> {
+pub fn nth<T>(collection: &[T], index: i64) -> Result<&T, NthError> {
     let len = collection.len();
 
-    let index = if nth >= 0 {
-        let index = nth as u64;
+    let index = if index >= 0 {
+        let index = index as u64;
         if index >= len as u64 {
-            return Err(NthError { index: nth });
+            return Err(NthError { index: index });
         }
 
         index as usize
     } else {
         // Adding one before negating avoids overflow for i64::MIN.
-        let from_end = (-(nth + 1)) as u64 + 1;
+        let from_end = (-(index + 1)) as u64 + 1;
         if from_end > len as u64 {
-            return Err(NthError { index: nth });
+            return Err(NthError { index: index });
         }
 
         len - from_end as usize
