@@ -50,7 +50,7 @@ use vstd::prelude::*;
     verus_spec(result =>
         requires
             forall|i: usize| i < collection.len()
-                ==> call_requires(predicate, (&collection[i],)),
+                ==> call_requires(predicate, (&collection[i as int],)),
         ensures
             match result {
                 Some((_item, index)) => index < collection.len(),
