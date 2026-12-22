@@ -43,6 +43,7 @@
 /// let count_alice = count(&people, Person { name: "Alice".to_string(), age: 25 });
 /// assert_eq!(count_alice, 2);
 /// ```
+#[cfg(not(verus_only))]
 pub fn count<T>(collection: &[T], value: T) -> usize
 where
     T: PartialEq,
@@ -54,6 +55,35 @@ where
         }
     }
     count
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn count<T>(collection: &[T], value: T) -> (result: usize)
+    where
+        T: PartialEq,
+        ensures result <= collection.len(),
+    {
+        let mut index = 0usize;
+        let mut count = 0usize;
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                count <= index,
+            decreases collection.len() - index
+        {
+            if collection[index] == value {
+                count += 1;
+            }
+            index += 1;
+        }
+
+        count
+    }
 }
 
 #[cfg(test)]
