@@ -22,6 +22,7 @@
 ///
 /// assert_eq!(result, vec![1, 2, 3, 4]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn union<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
     T: PartialEq + Clone,
@@ -42,6 +43,56 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn union<T, Slice>(collections: &[Slice]) -> (result: Vec<T>)
+    where
+        T: PartialEq + Clone,
+        Slice: AsRef<[T]>,
+    {
+        let mut collection_index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while collection_index < collections.len()
+            invariant
+                collection_index <= collections.len(),
+            decreases collections.len() - collection_index
+        {
+            let current = collections[collection_index].as_ref();
+            let mut item_index = 0usize;
+            while item_index < current.len()
+                invariant
+                    item_index <= current.len(),
+                    collection_index < collections.len(),
+                decreases current.len() - item_index
+            {
+                let mut result_index = 0usize;
+                let mut already_present = false;
+                while result_index < result.len() && !already_present
+                    invariant
+                        result_index <= result.len(),
+                        item_index < current.len(),
+                    decreases result.len() - result_index
+                {
+                    if result[result_index] == current[item_index] {
+                        already_present = true;
+                    }
+                    result_index += 1;
+                }
+
+                if !already_present {
+                    result.push(current[item_index].clone());
+                }
+                item_index += 1;
+            }
+            collection_index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
