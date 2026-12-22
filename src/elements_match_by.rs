@@ -101,52 +101,44 @@ verus! {
             right_index += 1;
         }
 
-        let mut index = 0usize;
-        while index < length
+        let mut left_index = 0usize;
+        let mut matched: Vec<usize> = Vec::new();
+        while left_index < length
             invariant
-                index <= length,
+                left_index <= length,
+                matched.len() == left_index,
                 left_keys.len() == length,
                 right_keys.len() == length,
-            decreases length - index
+            decreases length - left_index
         {
-            let mut prior = 0usize;
-            let mut left_occurrences = 0usize;
-            while prior <= index
+            let mut right_index = 0usize;
+            let mut found = false;
+            while right_index < length && !found
                 invariant
-                    prior <= index + 1,
-                    left_occurrences <= prior,
-                    index < length,
-                decreases index + 1 - prior
+                    right_index <= length,
+                    matched.len() == left_index,
+                    left_index < length,
+                    left_keys.len() == length,
+                    right_keys.len() == length,
+                decreases length - right_index
             {
-                if left_keys[prior] == left_keys[index] {
-                    left_occurrences += 1;
+                if !matched.contains(&right_index)
+                    && left_keys[left_index] == right_keys[right_index]
+                {
+                    matched.push(right_index);
+                    found = true;
                 }
-                prior += 1;
+                right_index += 1;
             }
 
-            let mut right_scan = 0usize;
-            let mut right_occurrences = 0usize;
-            while right_scan < length
-                invariant
-                    right_scan <= length,
-                    right_occurrences <= right_scan,
-                decreases length - right_scan
-            {
-                if right_keys[right_scan] == left_keys[index] {
-                    right_occurrences += 1;
-                }
-                right_scan += 1;
-            }
-
-            if right_occurrences < left_occurrences {
+            if !found {
                 return false;
             }
-            index += 1;
+            left_index += 1;
         }
         true
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
