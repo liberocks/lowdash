@@ -107,7 +107,14 @@ verus! {
             decreases collection.len() - start
         {
             let remaining = collection.len() - start;
+            assert(size > 0);
+            assert(remaining > 0);
             let chunk_size = if size < remaining { size } else { remaining };
+            if size < remaining {
+                assert(chunk_size == size);
+            } else {
+                assert(chunk_size == remaining);
+            }
             assert(chunk_size > 0);
             assert(start + chunk_size <= collection.len());
 
@@ -118,6 +125,7 @@ verus! {
                 invariant
                     offset <= chunk_size,
                     chunk.len() == offset,
+                    start + chunk_size <= collection.len(),
                     start + offset <= collection.len(),
                 decreases chunk_size - offset
             {
