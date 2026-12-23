@@ -104,13 +104,6 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    #[verifier::external_trait_specification]
-    pub trait ExAsRefForInterleave<T: ?Sized> {
-        type ExternalTraitSpecificationFor: std::convert::AsRef<T>;
-
-        fn as_ref(&self) -> &T;
-    }
-
     pub fn interleave<T, Slice>(collections: &[Slice]) -> (result: Vec<T>)
     where
         Slice: AsRef<[T]>,
