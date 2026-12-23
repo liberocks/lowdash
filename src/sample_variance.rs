@@ -36,7 +36,6 @@ pub fn sample_variance(values: &[f64]) -> Option<f64> {
     result.is_finite().then_some(result)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
