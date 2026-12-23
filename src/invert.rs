@@ -68,8 +68,8 @@ verus! {
             reveal(vstd::std_specs::hash::hash_map_insert_ensures);
             assert forall|inserted_key: K, inserted_value: V|
                 old(map)@.insert(inserted_key, inserted_value).len() <= old(map)@.len() + 1 by {
-                vstd::map::Map::lemma_map_insert_domain(old(map)@, inserted_key, inserted_value);
-                vstd::set::Set::lemma_set_insert_len(old(map)@.dom(), inserted_key);
+                vstd::map::lemma_map_insert_domain(old(map)@, inserted_key, inserted_value);
+                vstd::set::lemma_set_insert_len(old(map)@.dom(), inserted_key);
             }
             assert(final(map)@.len() <= old(map)@.len() + 1);
             assert(final(map).len() <= old(map).len() + 1);
