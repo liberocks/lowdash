@@ -98,6 +98,14 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
+    fn finite_value(value: f64) -> bool {
+        value == value && value != f64::INFINITY && value != f64::NEG_INFINITY
+    }
+
+    fn magnitude(value: f64) -> f64 {
+        if value < 0.0 { -value } else { value }
+    }
+
     pub fn floating_sum(values: &[f64]) -> (result: f64)
         ensures
             values.len() == 0 ==> result == 0.0,
@@ -119,7 +127,7 @@ verus! {
             decreases values.len() - index,
         {
             let value = values[index];
-            if value.is_nan() {
+            if value != value {
                 return f64::NAN;
             }
             if value == f64::INFINITY {
@@ -127,12 +135,12 @@ verus! {
             } else if value == f64::NEG_INFINITY {
                 has_negative_infinity = true;
             } else {
-                let magnitude = value.abs();
+                let magnitude = magnitude(value);
                 if magnitude > maximum_magnitude {
                     maximum_magnitude = magnitude;
                 }
                 let next = sum + value;
-                if sum.abs() >= value.abs() {
+                if magnitude(sum) >= magnitude(value) {
                     compensation += (sum - next) + value;
                 } else {
                     compensation += (value - next) + sum;
@@ -156,7 +164,7 @@ verus! {
         }
 
         let result = sum + compensation;
-        if result.is_finite() {
+        if finite_value(result) {
             result
         } else {
             compensated_sum(values, maximum_magnitude) * maximum_magnitude
@@ -174,10 +182,10 @@ verus! {
             decreases values.len() - index,
         {
             let value = values[index];
-            if value.is_finite() {
+            if finite_value(value) {
                 let scaled_value = value / scale;
                 let next = sum + scaled_value;
-                if sum.abs() >= scaled_value.abs() {
+                if magnitude(sum) >= scaled_magnitude(value) {
                     compensation += (sum - next) + scaled_value;
                 } else {
                     compensation += (scaled_value - next) + sum;
