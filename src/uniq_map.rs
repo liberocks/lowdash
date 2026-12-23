@@ -14,6 +14,7 @@
 /// let names = ["Ada", "Ada", "Linus"];
 /// assert_eq!(uniq_map(&names, |name, _| name.len()), vec![3, 5]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn uniq_map<T, U, F>(collection: &[T], transform: F) -> Vec<U>
 where
     U: PartialEq,
@@ -29,6 +30,46 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn uniq_map<T, U, F>(collection: &[T], transform: F) -> (result: Vec<U>)
+    where
+        U: PartialEq,
+        F: Fn(&T, usize) -> U,
+        requires
+            forall|i: int|
+                0 <= i && i < collection@.len()
+                    ==> call_requires(transform, (&collection@[i], i as usize)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result: Vec<U> = Vec::new();
+
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                result.len() <= index,
+            decreases length - index,
+        {
+            let item = &collection[index];
+            assert(call_requires(transform, (item, index)));
+            let value = transform(item, index);
+            if !result.contains(&value) {
+                result.push(value);
+            }
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
