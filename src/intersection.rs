@@ -55,7 +55,7 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
                 let mut current_index = 0usize;
                 let mut found = false;
                 while current_index < current.len() && !found {
-                    if current[current_index] == first[item_index] {
+                    if &current[current_index] == target {
                         found = true;
                     }
                     current_index += 1;
@@ -113,12 +113,13 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
             {
                 assert(collection_index < collections.len());
                 assert(item_index < first.len());
+                let target = &first[item_index];
                 let current = collections[collection_index];
                 let mut current_index = 0usize;
                 let mut found = false;
                 while current_index < current.len() && !found
                     invariant
-                        current_index <= current.len() && collection_index < collections.len() && item_index < first.len(),
+                        current_index <= current.len(),
                     decreases current.len() - current_index,
                 {
                     if current[current_index] == first[item_index] {
