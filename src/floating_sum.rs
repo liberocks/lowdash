@@ -135,9 +135,9 @@ verus! {
             } else if value < 0.0 && !finite_value(value) {
                 has_negative_infinity = true;
             } else {
-                let magnitude = magnitude(value);
-                if magnitude > maximum_magnitude {
-                    maximum_magnitude = magnitude;
+                let value_magnitude = magnitude(value);
+                if value_magnitude > maximum_magnitude {
+                    maximum_magnitude = value_magnitude;
                 }
                 let next = sum + value;
                 if magnitude(sum) >= magnitude(value) {
