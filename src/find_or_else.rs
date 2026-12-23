@@ -43,6 +43,7 @@
 /// let result = find_or_else(&people, &fallback, |p| p.age > 30);
 /// assert_eq!(result, &Person { name: "Carol".to_string(), age: 35 });
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_or_else<'a, T, F>(collection: &'a [T], fallback: &'a T, predicate: F) -> &'a T
 where
     F: Fn(&T) -> bool,
@@ -53,6 +54,41 @@ where
         }
     }
     fallback
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find_or_else<'a, T, F>(
+        collection: &'a [T],
+        fallback: &'a T,
+        predicate: F,
+    ) -> &'a T
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases length - index
+        {
+            if predicate(&collection[index]) {
+                return &collection[index];
+            }
+            index += 1;
+        }
+        fallback
+    }
 }
 
 #[cfg(test)]
