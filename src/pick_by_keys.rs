@@ -30,7 +30,7 @@ pub fn pick_by_keys<K, V>(
 ) -> std::collections::HashMap<K, V>
 where
     K: std::cmp::Eq + std::hash::Hash + Clone,
-    V: Clone
+    V: Clone,
 {
     let mut result = std::collections::HashMap::with_capacity(keys.len().min(map.len()));
     for key in keys {
