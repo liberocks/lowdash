@@ -27,7 +27,6 @@ where
     map.contains_key(key)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
