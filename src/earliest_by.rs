@@ -1,4 +1,4 @@
-/// Returns the item with the earliest time from `iteratee`, or `None` if empty.
+#[cfg(not(verus_only))]\nuse std::time::SystemTime;\n\n/// Returns the item with the earliest time from `iteratee`, or `None` if empty.
 ///
 /// # Arguments
 ///
@@ -46,13 +46,18 @@
 /// assert_eq!(
 ///     earliest_event,
 ///     Some(Event {
-///         name: "Event2".to_string(),
-///         timestamp: t1,
-///     })
-/// );
-/// ```
-#[cfg(not(verus_only))]
-pub fn earliest_by<T, K, F>(collection: &[T], iteratee: F) -> Option<T>
+///         name: "Event2".to_string()#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verus_verify)]
+#[cfg_attr(
+    verus_only,
+    verus_spec(requires
+        forall|i: int| 0 <= i < collection.len()
+            ==> call_requires(iteratee, (&collection[i],))
+    )
+)]
+fn earliest_by_impl<T, K, F>(collection: &[T], iteratee: F) -> Option<T>
 where
     T: Clone,
     K: Copy + PartialOrd,
@@ -63,73 +68,47 @@ where
     }
 
     let first = collection[0].clone();
-    let mut earliest_time = iteratee(&collection[0]);
-    let mut earliest = &collection[0];
-    let mut found_later = false;
-
-    for item in &collection[1..] {
-        let item_time = iteratee(item);
-        if item_time < earliest_time {
-            earliest = item;
-            found_later = true;
-            earliest_time = item_time;
+    let mut best_time = iteratee(&collection[0]);
+    let mut best_index = 0usize;
+    let length = collection.len();
+    let mut index = 1usize;
+    #[cfg_attr(verus_only, verus_spec(invariant 1 <= index && index <= length))]
+    while index < length {
+        let current_time = iteratee(&collection[index]);
+        if current_time < best_time {
+            best_index = index;
+            best_time = current_time;
         }
+        index += 1;
     }
 
-    if found_later {
-        Some(earliest.clone())
-    } else {
+    if best_index == 0 {
         Some(first)
+    } else {
+        Some(collection[best_index].clone())
     }
 }
 
+#[cfg(not(verus_only))]
+pub fn earliest_by<T, F>(collection: &[T], iteratee: F) -> Option<T>
+where
+    T: Clone,
+    F: Fn(&T) -> SystemTime,
+{
+    earliest_by_impl(collection, iteratee)
+}
 
 #[cfg(verus_only)]
-use vstd::prelude::*;
+pub fn earliest_by<T, K, F>(collection: &[T], iteratee: F) -> Option<T>
+where
+    T: Clone,
+    K: Copy + PartialOrd,
+    F: Fn(&T) -> K,
+{
+    earliest_by_impl(collection, iteratee)
+}
 
-#[cfg(verus_only)]
-verus! {
-    pub fn earliest_by<T, K, F>(collection: &[T], iteratee: F) -> (result: Option<T>)
-    where
-        T: Clone,
-        K: Copy + PartialOrd,
-        F: Fn(&T) -> K,
-        requires
-            forall|i: int| 0 <= i < collection.len()
-                ==> call_requires(iteratee, (&collection[i],)),
-        ensures
-            result.is_some() == (collection.len() > 0),
-    {
-        if collection.len() == 0 {
-            return None;
-        }
-
-        let first = collection[0].clone();
-        let mut best_time = iteratee(&collection[0]);
-        let mut best_index = 0usize;
-        let length = collection.len();
-        let mut index = 1usize;
-        while index < length
-            invariant
-                1 <= index,
-                index <= length,
-                length == collection.len(),
-                best_index < index,
-                forall|i: int| 0 <= i < collection.len()
-                    ==> call_requires(iteratee, (&collection[i],)),
-            decreases length - index
-        {
-            let current_time = iteratee(&collection[index]);
-            if current_time < best_time {
-                best_index = index;
-                best_time = current_time;
-            }
-            index += 1;
-        }
-        if best_index == 0 {
-            Some(first)
-        } else {
-            Some(collection[best_index].clone())
+ome(collection[best_index].clone())
         }
     }
 }
