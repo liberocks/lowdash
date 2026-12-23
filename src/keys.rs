@@ -104,19 +104,21 @@ verus! {
 
             assert(key_index == map.len());
             assert(result.len() as nat == previous_result_len as nat + map.len() as nat);
-            assert(maps@[map_index as int] == map);
-            let previous_prefix = maps@.take(map_index as int);
-            let current_prefix = maps@.take(map_index as int + 1);
-            assert(current_prefix.len() == map_index as nat + 1);
-            assert(current_prefix.len() as int - 1 == map_index as int);
-            assert(current_prefix.subrange(0, map_index as int) == previous_prefix);
-            assert(current_prefix[map_index as int] == map);
-            reveal(total_map_keys);
-            assert(total_map_keys(current_prefix)
-                == total_map_keys(current_prefix.subrange(0, map_index as int))
-                    + current_prefix[map_index as int].len() as nat);
-            assert(total_map_keys(current_prefix)
-                == total_map_keys(previous_prefix) + map.len() as nat);
+            proof {
+                assert(maps@[map_index as int] == map);
+                let previous_prefix = maps@.take(map_index as int);
+                let current_prefix = maps@.take(map_index as int + 1);
+                assert(current_prefix.len() == map_index as nat + 1);
+                assert(current_prefix.len() as int - 1 == map_index as int);
+                assert(current_prefix.subrange(0, map_index as int) == previous_prefix);
+                assert(current_prefix[map_index as int] == map);
+                reveal(total_map_keys);
+                assert(total_map_keys(current_prefix)
+                    == total_map_keys(current_prefix.subrange(0, map_index as int))
+                        + current_prefix[map_index as int].len() as nat);
+                assert(total_map_keys(current_prefix)
+                    == total_map_keys(previous_prefix) + map.len() as nat);
+            }
             map_index += 1;
         }
 
