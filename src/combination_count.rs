@@ -59,9 +59,13 @@ verus! {
         }
 
         let k = k.min(n - k);
+        assert(k <= n);
         let mut result = 1_u128;
 
         for i in 1..=k {
+            assert(i >= 1);
+            assert(i <= k);
+            assert(i <= n);
             let mut numerator = (n - i + 1) as u128;
             let mut denominator = i as u128;
 
