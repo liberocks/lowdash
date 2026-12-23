@@ -14,11 +14,48 @@
 /// assert!(contains_all(&[1, 2, 3, 4], &[2, 4]));
 /// assert!(!contains_all(&[1, 2, 3, 4], &[2, 5]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn contains_all<T>(collection: &[T], subset: &[T]) -> bool
 where
     T: PartialEq,
 {
     subset.iter().all(|item| collection.contains(item))
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn contains_all<T>(collection: &[T], subset: &[T]) -> bool
+    where
+        T: PartialEq,
+    {
+        let mut subset_index = 0usize;
+        while subset_index < subset.len()
+            invariant subset_index <= subset.len(),
+            decreases subset.len() - subset_index
+        {
+            let mut collection_index = 0usize;
+            let mut found = false;
+            while collection_index < collection.len()
+                invariant collection_index <= collection.len(),
+                    subset_index < subset.len(),
+                decreases collection.len() - collection_index
+            {
+                if subset[subset_index] == collection[collection_index] {
+                    found = true;
+                    break;
+                }
+                collection_index += 1;
+            }
+            if !found {
+                return false;
+            }
+            subset_index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]
