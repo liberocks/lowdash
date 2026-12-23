@@ -13,6 +13,7 @@
 /// assert!(elements_match(&[1, 2, 1], &[1, 1, 2]));
 /// assert!(!elements_match(&[1, 2], &[1, 1]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn elements_match<T>(left: &[T], right: &[T]) -> bool
 where
     T: PartialEq,
@@ -41,6 +42,60 @@ where
     true
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn elements_match<T>(left: &[T], right: &[T]) -> (matches: bool)
+    where
+        T: PartialEq,
+    {
+        if left.len() != right.len() {
+            return false;
+        }
+
+        let length = left.len();
+        let mut left_index = 0usize;
+        let mut matched: Vec<usize> = Vec::new();
+        while left_index < length
+            invariant
+                left_index <= length,
+                matched.len() == left_index,
+                length == left.len(),
+                length == right.len(),
+            decreases length - left_index
+        {
+            let mut right_index = 0usize;
+            let mut found = false;
+            let mut selected = 0usize;
+            while right_index < length && !found
+                invariant
+                    right_index <= length,
+                    matched.len() == left_index,
+                    left_index < length,
+                    found ==> selected < length,
+                    length == left.len(),
+                    length == right.len(),
+                decreases length - right_index
+            {
+                if !matched.contains(&right_index) && left[left_index] == right[right_index] {
+                    selected = right_index;
+                    found = true;
+                }
+                right_index += 1;
+            }
+
+            if !found {
+                return false;
+            }
+            assert(selected < length);
+            matched.push(selected);
+            left_index += 1;
+        }
+        true
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
