@@ -78,6 +78,9 @@ verus! {
 #[cfg(not(verus_only))]
 fn cancel_denominator(result: u128, denominator: &mut u128) -> Option<u128> {
     let common = greatest_common_divisor(result, *denominator);
+    if common == 0 {
+        return None;
+    }
     let result = result.checked_div(common)?;
     *denominator /= common;
 
