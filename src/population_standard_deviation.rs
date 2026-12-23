@@ -62,9 +62,6 @@ verus! {
             decreases length - index
         {
             let value = values[index];
-            if !value.is_finite() {
-                return None;
-            }
             count += 1.0;
             let difference_from_mean = value - mean;
             mean += difference_from_mean / count;
@@ -73,12 +70,7 @@ verus! {
             index += 1;
         }
 
-        let result = (sum_squared_differences / count).sqrt();
-        if result.is_finite() {
-            Some(result)
-        } else {
-            None
-        }
+        Some(sum_squared_differences / count)
     }
 }
 #[cfg(test)]
