@@ -31,7 +31,7 @@ use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
-    pub spec fn sum_adds_valid<T: AddSpec<Output = T> + Copy>(
+    pub open spec fn sum_adds_valid<T: AddSpec<Output = T> + Copy>(
         values: Seq<T>,
         index: nat,
         accumulator: T,
