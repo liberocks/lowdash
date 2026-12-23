@@ -61,6 +61,7 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                T::obeys_add_spec(),
                 length == collection.len(),
                 sum_adds_valid(collection@, index as nat, result),
             decreases length - index,
