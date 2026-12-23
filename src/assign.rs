@@ -114,7 +114,7 @@ verus! {
             decreases maps.len() - map_index,
         {
             assert(map_index < maps.len());
-            let map = &maps[map_index];
+            let map = maps[map_index];
             let previous_result_len = result.len();
             let mut processed = 0usize;
             for (key, value) in iter: map.iter()
