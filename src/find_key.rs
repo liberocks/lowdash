@@ -71,6 +71,10 @@ verus! {
     where
         K: std::cmp::Eq + std::hash::Hash,
         V: std::cmp::PartialEq,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(object),
     {
         for (key, item_value) in object.iter() {
             if *item_value == value {
