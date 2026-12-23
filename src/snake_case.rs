@@ -16,6 +16,7 @@
 /// assert_eq!(snake_case("FooBarBazHello"), "foo_bar_baz_hello");
 /// assert_eq!(snake_case("fooBarBazHello"), "foo_bar_baz_hello");
 /// ```
+#[cfg(not(verus_only))]
 pub fn snake_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -25,6 +26,19 @@ pub fn snake_case(str_input: &str) -> String {
         snake_case_ascii(str_input)
     } else {
         snake_case_unicode(str_input)
+    }
+}
+
+#[cfg(verus_only)]
+verus! {
+    pub fn snake_case(str_input: &str) -> (result: String)
+        requires
+            forall|i: int| 0 <= i < str_input@.len()
+                ==> (str_input@[i] as u32) <= 127u32,
+        ensures
+            result@ == snake_case_ascii_state(str_input@, str_input@.len()).0,
+    {
+        snake_case_ascii(str_input)
     }
 }
 
