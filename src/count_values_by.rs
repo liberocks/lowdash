@@ -58,7 +58,8 @@ where
     let mut result = HashMap::new();
     for item in collection {
         let key = mapper(item);
-        *result.entry(key).or_insert(0) += 1;
+        let count = result.entry(key).or_insert(0);
+        *count = (*count).saturating_add(1);
     }
     result
 }
@@ -107,7 +108,7 @@ verus! {
         {
             let key = mapper(&collection[index]);
             let count = result.entry(key).or_insert(0usize);
-            *count += 1;
+            *count = (*count).saturating_add(1);
             assert(result.len() as nat <= index as nat + 1);
             index += 1;
         }
