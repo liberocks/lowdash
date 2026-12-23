@@ -57,6 +57,7 @@ verus! {
                     cut_index <= cutset.len(),
                     start < end,
                     start < length,
+                    start < collection.len(),
                     end <= length,
                 decreases cutset.len() - cut_index
             {
@@ -87,6 +88,7 @@ verus! {
                     cut_index <= cutset.len(),
                     start < end,
                     last_index < length,
+                    last_index < collection.len(),
                     end <= length,
                 decreases cutset.len() - cut_index
             {
