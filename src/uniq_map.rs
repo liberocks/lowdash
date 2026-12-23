@@ -37,6 +37,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
+    #[verifier::loop_isolation(false)]
     pub fn uniq_map<T, U, F>(collection: &[T], transform: F) -> (result: Vec<U>)
     where
         U: PartialEq,
