@@ -1,5 +1,4 @@
 #![allow(clippy::eq_op)]
-use crate::common;
 
 /// Returns the maximum item, or `None` for an empty collection.
 /// Float comparisons treat `NaN` as incomparable; an all-`NaN` input returns a `NaN`.
@@ -53,6 +52,7 @@ use crate::common;
 /// let result = max(&collection);
 /// assert_eq!(result, Some(3.14));
 /// ```
+#[cfg(not(verus_only))]
 pub fn max<T>(collection: &[T]) -> Option<T>
 where
     T: PartialOrd + Clone + 'static,
@@ -61,22 +61,51 @@ where
         return None;
     }
 
-    if common::is_floats::<T>() {
-        let mut max_idx = 0;
-        for i in 1..collection.len() {
-            if collection[i] > collection[max_idx] || collection[max_idx] != collection[max_idx] {
-                max_idx = i;
-            }
+    let mut max_idx = 0;
+    for i in 1..collection.len() {
+        if collection[i] > collection[max_idx] || collection[max_idx] != collection[max_idx] {
+            max_idx = i;
         }
-        Some(collection[max_idx].clone())
-    } else {
-        let mut max_idx = 0;
-        for i in 1..collection.len() {
-            if collection[i] > collection[max_idx] {
-                max_idx = i;
-            }
+    }
+    Some(collection[max_idx].clone())
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn max<T>(collection: &[T]) -> (result: Option<T>)
+    where
+        T: PartialOrd + Clone + 'static,
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => collection.len() == 0,
+            },
+    {
+        let length = collection.len();
+        if length == 0 {
+            return None;
         }
-        Some(collection[max_idx].clone())
+
+        let mut max_index = 0usize;
+        let mut index = 1usize;
+        while index < length
+            invariant
+                index <= length,
+                max_index < index,
+                length == collection.len(),
+            decreases length - index
+        {
+            if collection[index] > collection[max_index]
+                || collection[max_index] != collection[max_index]
+            {
+                max_index = index;
+            }
+            index += 1;
+        }
+        Some(collection[max_index].clone())
     }
 }
 
