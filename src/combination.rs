@@ -92,14 +92,14 @@ verus! {
 
         let original_len = current.len();
         let mut index = start;
-        while (index as int) <= end as int
+        while index <= end
             invariant
                 start <= index,
-                index as int <= end as int + 1,
+                index <= end,
                 current.len() == original_len,
                 original_len < k,
                 end < items.len(),
-            decreases end as int + 1 - index as int,
+            decreases end - index,
         {
             assert(index < items.len());
             current.push(items[index].clone());
@@ -107,7 +107,11 @@ verus! {
             backtrack(items, index + 1, k, current, result);
             current.pop();
             assert(current.len() == original_len);
-            index += 1;
+            if index < end {
+                index += 1;
+            } else {
+                break;
+            }
         }
     }
 
