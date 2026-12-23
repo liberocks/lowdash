@@ -62,6 +62,9 @@ verus! {
             decreases length - index
         {
             let value = values[index];
+            if value - value != 0.0 {
+                return None;
+            }
             count += 1.0;
             let difference_from_mean = value - mean;
             mean += difference_from_mean / count;
@@ -70,7 +73,15 @@ verus! {
             index += 1;
         }
 
-        Some(sum_squared_differences / count)
+        let variance = sum_squared_differences / count;
+        if variance - variance != 0.0 {
+            return None;
+        }
+        let result = variance.sqrt();
+        if result - result != 0.0 {
+            return None;
+        }
+        Some(result)
     }
 }
 #[cfg(test)]
