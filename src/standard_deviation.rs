@@ -23,10 +23,11 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn standard_deviation(values: &[f64]) -> (result: Option<f64>)
-        ensures result.is_some() == crate::sample_variance::sample_variance(values).is_some(),
-    {
-        crate::sample_variance::sample_variance(values)
+    pub fn standard_deviation(values: &[f64]) -> Option<f64> {
+        match crate::sample_variance::sample_variance(values) {
+            Some(variance) => Some(variance.sqrt()),
+            None => None,
+        }
     }
 }
 #[cfg(test)]
