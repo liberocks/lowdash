@@ -67,7 +67,7 @@ verus! {
         let last_start = length - size;
         let mut start = 0usize;
         let mut result: Vec<Vec<T>> = Vec::new();
-        while true
+        loop
             invariant
                 start <= last_start,
                 result.len() <= start,
