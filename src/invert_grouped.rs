@@ -24,6 +24,7 @@ use std::hash::Hash;
 /// assert_eq!(result.get(&1).map(Vec::len), Some(2));
 /// assert_eq!(result.get(&2), Some(&vec!["c"]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn invert_grouped<K, V>(input: &HashMap<K, V>) -> HashMap<V, Vec<K>>
 where
     K: Clone,
@@ -38,6 +39,55 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(K)]
+    #[verifier::reject_recursive_types(V)]
+    pub fn invert_grouped<K, V>(
+        input: &HashMap<K, V>,
+    ) -> (result: HashMap<V, Vec<K>>)
+    where
+        K: Clone + Eq + Hash,
+        V: Eq + Hash + Clone,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::obeys_key_model::<V>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(input),
+        ensures
+            result.len() <= input.len(),
+    {
+        let mut result: HashMap<V, Vec<K>> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut processed = 0usize;
+        for (key, value) in iter: input.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_inv(&result),
+                processed == iter.index(),
+                iter.seq().len() == input.len(),
+                processed <= input.len(),
+                result.len() as nat <= processed as nat,
+        {
+            let group = result.entry(value.clone()).or_insert(Vec::new());
+            group.push(key.clone());
+            assert(result.len() as nat <= processed as nat + 1);
+            processed += 1;
+        }
+
+        assert(processed == input.len());
+        assert(result.len() <= input.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
