@@ -35,33 +35,12 @@ use std::collections::HashMap;
 /// assert_eq!(sorted_result, sorted_expected);
 /// ```
 #[cfg(not(verus_only))]
-#[cfg(not(verus_only))]
 pub fn to_pairs<K, V>(map: &HashMap<K, V>) -> Vec<Entry<K, V>>
 where
     K: Clone + std::cmp::Eq + std::hash::Hash,
     V: Clone,
 {
     entries::entries(map)
-}
-
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg(verus_only)]
-verus! {
-    pub fn to_pairs<K, V>(map: &HashMap<K, V>) -> (result: Vec<Entry<K, V>>)
-    where
-        K: Clone + std::cmp::Eq + std::hash::Hash,
-        V: Clone,
-        requires
-            vstd::std_specs::hash::obeys_key_model::<K>(),
-            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
-            vstd::std_specs::hash::hash_map_wf(map),
-        ensures
-            result.len() == map.len(),
-    {
-        entries::entries(map)
-    }
 }
 
 #[cfg(verus_only)]
