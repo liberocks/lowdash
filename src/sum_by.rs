@@ -82,12 +82,16 @@ verus! {
                 sum_by_adds_valid(collection@, index as nat, result, iteratee),
             decreases length - index,
         {
-            assert(call_requires(iteratee, (&collection[index],)));
-            let value = iteratee(&collection[index]);
-            assert(call_ensures(iteratee, (&collection[index],), value));
+            let item = &collection[index];
+            assert(call_requires(iteratee, (item,)));
+            let value = iteratee(item);
+            assert(call_ensures(iteratee, (item,), value));
             let previous = result;
-            result = previous + value;
-            assert(result == previous.add_spec(value));
+            assert(R::obeys_add_spec());
+            assert(previous.add_req(value));
+            let next = std::ops::Add::add(previous, value);
+            assert(next == previous.add_spec(value));
+            result = next;
             index += 1;
         }
         result
