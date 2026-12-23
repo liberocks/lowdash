@@ -60,7 +60,7 @@ where
 
     let first = collection[0].clone();
     let mut latest_idx = 0;
-    let mut latest_time = iteratee(&first);
+    let mut latest_time = iteratee(&collection[0]);
 
     let mut i = 1;
     while i < collection.len() {
@@ -99,7 +99,7 @@ verus! {
         }
 
         let first = collection[0].clone();
-        let mut best_time = iteratee(&first);
+        let mut best_time = iteratee(&collection[0]);
         let mut best_index = 0usize;
         let length = collection.len();
         let mut index = 1usize;
