@@ -31,7 +31,7 @@ pub fn omit_by_keys<K, V>(
 ) -> std::collections::HashMap<K, V>
 where
     K: std::cmp::Eq + std::hash::Hash + Clone,
-    V: Clone
+    V: Clone,
 {
     let mut result = map.clone();
     for key in keys {
