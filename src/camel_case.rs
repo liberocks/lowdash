@@ -51,7 +51,50 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-pub fn camel_case(str_input: &str) -> String {
+pub open spec fn camel_case_step(
+    state: (Seq<char>, bool, bool),
+    c: char,
+) -> (Seq<char>, bool, bool) {
+    let result = state.0;
+    let in_word = state.1;
+    let has_first_character = state.2;
+    if c.is_whitespace() || c == '-' || c == '_' {
+        (result, false, has_first_character)
+    } else if !in_word {
+        let first = crate::common::ascii_uppercase_spec(c);
+        if has_first_character {
+            (result.push(first), true, true)
+        } else {
+            (
+                result.push(crate::common::ascii_lowercase_spec(first)),
+                true,
+                true,
+            )
+        }
+    } else {
+        (result.push(c), true, has_first_character)
+    }
+}
+
+pub open spec fn camel_case_state(
+    input: Seq<char>,
+    processed: nat,
+) -> (Seq<char>, bool, bool)
+    decreases processed,
+{
+    if processed == 0 || processed > input.len() {
+        (Seq::<char>::empty(), false, false)
+    } else {
+        camel_case_step(
+            camel_case_state(input, (processed - 1nat) as nat),
+            input[processed - 1nat],
+        )
+    }
+}
+
+pub fn camel_case(str_input: &str) -> (result: String)
+    ensures result@ == camel_case_state(str_input@, str_input@.len()).0,
+{
     if str_input.is_empty() {
         return String::new();
     }
@@ -60,7 +103,12 @@ pub fn camel_case(str_input: &str) -> String {
     let mut in_word = false;
     let mut has_first_character = false;
 
-    for c in str_input.chars() {
+    for c in iter: str_input.chars()
+        invariant
+            iter.seq() == str_input@,
+            (result@, in_word, has_first_character)
+                == camel_case_state(str_input@, iter.index() as nat),
+    {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
@@ -74,6 +122,22 @@ pub fn camel_case(str_input: &str) -> String {
             in_word = true;
         } else {
             result.push(c);
+        }
+        proof {
+            reveal(camel_case_step);
+            reveal(camel_case_state);
+            assert(camel_case_state(
+                str_input@,
+                (iter.index() + 1) as nat,
+            ) == camel_case_step(
+                camel_case_state(str_input@, iter.index() as nat),
+                c,
+            ));
+            assert((result@, in_word, has_first_character)
+                == camel_case_step(
+                    camel_case_state(str_input@, iter.index() as nat),
+                    c,
+                ));
         }
     }
 
