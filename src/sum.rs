@@ -42,8 +42,8 @@ verus! {
         if index == values.len() {
             true
         } else {
-            accumulator.add_req(values[index])
-                && sum_adds_valid(values, index + 1, accumulator.add_spec(values[index]))
+            accumulator.add_req(values[index as int])
+                && sum_adds_valid(values, index + 1, accumulator.add_spec(values[index as int]))
         }
     }
 
