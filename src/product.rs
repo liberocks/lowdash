@@ -44,12 +44,38 @@ where
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::MulSpec;
+#[cfg(verus_only)]
+use vstd::std_specs::convert::FromSpec;
 
 #[cfg(verus_only)]
 verus! {
+    spec fn product_mults_valid<T: MulSpec<Output = T> + Copy>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: T,
+    ) -> bool
+        requires index <= values.len(),
+        decreases values.len() - index,
+    {
+        if index == values.len() {
+            true
+        } else {
+            accumulator.mul_req(values[index])
+                && product_mults_valid(values, index + 1, accumulator.mul_spec(values[index]))
+        }
+    }
+
     pub fn product<T>(collection: &[T]) -> T
     where
-        T: std::ops::Mul<Output = T> + Copy + From<u8>,
+        T: std::ops::Mul<Output = T> + MulSpec<Output = T> + Copy + From<u8> + FromSpec<u8>,
+        requires
+            T::obeys_mul_spec(),
+            T::obeys_from_spec(),
+            forall|initial: T|
+                call_ensures(T::from, (1u8,), initial)
+                    ==> product_mults_valid(collection@, 0, initial),
     {
         let length = collection.len();
         let mut index = 0usize;
@@ -58,15 +84,18 @@ verus! {
             invariant
                 index <= length,
                 length == collection.len(),
-            decreases length - index
+                product_mults_valid(collection@, index as nat, result),
+            decreases length - index,
         {
-            result = result * collection[index];
+            let value = collection[index];
+            let previous = result;
+            result = previous * value;
+            assert(result == previous.mul_spec(value));
             index += 1;
         }
         result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
