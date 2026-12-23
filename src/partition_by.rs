@@ -175,8 +175,7 @@ verus! {
                 index <= collection.len(),
                 vstd::std_specs::hash::hash_map_inv(&seen),
                 result.len() <= index,
-                forall|stored_key: K|
-                    seen@.contains_key(stored_key) ==> seen@[stored_key] < result.len(),
+                seen.len() <= index,
                 forall|i: int|
                     0 <= i && i < collection.len()
                         ==> call_requires(iteratee, (&collection[i],)),
@@ -185,7 +184,6 @@ verus! {
             let key = iteratee(&collection[index]);
             let existing_index = seen.get(&key);
             if let Some(group_index_ref) = existing_index {
-                let group_index = *group_index_ref;
                 let group_index = *group_index_ref;
                 if let Some(group) = result.get_mut(group_index) {
                     group.push(collection[index].clone());
