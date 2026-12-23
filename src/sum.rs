@@ -26,12 +26,35 @@ where
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
+    spec fn sum_adds_valid<T: AddSpec<Output = T> + Copy>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: T,
+    ) -> bool
+        requires index <= values.len(),
+        decreases values.len() - index,
+    {
+        if index == values.len() {
+            true
+        } else {
+            accumulator.add_req(values[index])
+                && sum_adds_valid(values, index + 1, accumulator.add_spec(values[index]))
+        }
+    }
+
     pub fn sum<T>(collection: &[T]) -> T
     where
-        T: std::ops::Add<Output = T> + Copy + Default,
+        T: std::ops::Add<Output = T> + AddSpec<Output = T> + Copy + Default,
+        requires
+            T::obeys_add_spec(),
+            forall|initial: T|
+                call_ensures(T::default, (), initial)
+                    ==> sum_adds_valid(collection@, 0, initial),
     {
         let length = collection.len();
         let mut index = 0usize;
@@ -40,15 +63,18 @@ verus! {
             invariant
                 index <= length,
                 length == collection.len(),
-            decreases length - index
+                sum_adds_valid(collection@, index as nat, result),
+            decreases length - index,
         {
-            result = result + collection[index];
+            let value = collection[index];
+            let previous = result;
+            result = previous + value;
+            assert(result == previous.add_spec(value));
             index += 1;
         }
         result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
