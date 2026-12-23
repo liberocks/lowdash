@@ -82,7 +82,7 @@ verus! {
                     left >= right,
                     right <= result,
                     left <= result || right > 0,
-                    right > 0 ==> left > 0,
+                    left > 0,
                 decreases right,
             {
                 let remainder = left % right;
