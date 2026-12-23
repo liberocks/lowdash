@@ -55,7 +55,7 @@ verus! {
         if prefix == 0 {
             0
         } else {
-            total_map_entries(maps, prefix - 1nat)
+            total_map_entries(maps, (prefix - 1nat) as nat)
                 + maps[(prefix - 1nat) as int].len() as nat
         }
     }
