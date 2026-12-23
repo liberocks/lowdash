@@ -35,6 +35,7 @@ use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
+    #[verifier::prophetic]
     pub open spec fn sum_by_adds_valid<T, R, F>(
         values: Seq<T>,
         index: nat,
