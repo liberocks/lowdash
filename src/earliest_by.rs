@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 /// Returns the item with the earliest time from `iteratee`, or `None` if empty.
 ///
 /// # Arguments
@@ -54,10 +52,11 @@ use std::time::SystemTime;
 /// );
 /// ```
 #[cfg(not(verus_only))]
-pub fn earliest_by<T, F>(collection: &[T], iteratee: F) -> Option<T>
+pub fn earliest_by<T, K, F>(collection: &[T], iteratee: F) -> Option<T>
 where
     T: Clone,
-    F: Fn(&T) -> SystemTime,
+    K: Copy + PartialOrd,
+    F: Fn(&T) -> K,
 {
     if collection.is_empty() {
         return None;
@@ -90,10 +89,11 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn earliest_by<T, F>(collection: &[T], iteratee: F) -> (result: Option<T>)
+    pub fn earliest_by<T, K, F>(collection: &[T], iteratee: F) -> (result: Option<T>)
     where
         T: Clone,
-        F: Fn(&T) -> SystemTime,
+        K: Copy + PartialOrd,
+        F: Fn(&T) -> K,
         requires
             forall|i: int| 0 <= i < collection.len()
                 ==> call_requires(iteratee, (&collection[i],)),
@@ -104,9 +104,10 @@ verus! {
             return None;
         }
 
-        let length = collection.len();
+        let first = collection[0].clone();
+        let mut best_time = iteratee(&first);
         let mut best_index = 0usize;
-        let mut best_time = iteratee(&collection[0]);
+        let length = collection.len();
         let mut index = 1usize;
         while index < length
             invariant
@@ -125,7 +126,11 @@ verus! {
             }
             index += 1;
         }
-        Some(collection[best_index].clone())
+        if best_index == 0 {
+            Some(first)
+        } else {
+            Some(collection[best_index].clone())
+        }
     }
 }
 
