@@ -69,8 +69,29 @@ fn snake_case_ascii(str_input: &str) -> String {
     result
 }
 
+#[cfg(not(verus_only))]
 fn is_ascii_whitespace(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r')
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn is_ascii_whitespace(c: u8) -> (result: bool)
+        ensures
+            result == (
+                c == b' '
+                    || c == b'\t'
+                    || c == b'\n'
+                    || c == b'\x0b'
+                    || c == b'\x0c'
+                    || c == b'\r'
+            ),
+    {
+        matches!(c, b' ' | b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r')
+    }
 }
 
 // Unicode lowercasing can depend on the surrounding word, so retain the
