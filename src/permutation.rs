@@ -50,8 +50,8 @@ pub fn permutation<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
     }
 
     let n = items.len();
-    let count = (n - k + 1..=n).product::<usize>();
-    let mut result = Vec::with_capacity(count);
+    let count = (n - k + 1..=n).try_fold(1usize, |count, factor| count.checked_mul(factor));
+    let mut result = count.map_or_else(Vec::new, Vec::with_capacity);
     let mut buffer = Vec::with_capacity(k);
     let mut used = vec![false; n];
     backtrack(items, k, &mut buffer, &mut used, &mut result);
@@ -112,6 +112,27 @@ verus! {
         }
     }
 
+    pub fn permutation<T: Clone>(
+        items: &[T],
+        k: usize,
+    ) -> (result: Vec<Vec<T>>)
+        ensures
+            k == 0 ==> result.len() == 1,
+            k > items.len() ==> result.len() == 0,
+    {
+        if k == 0 {
+            return vec![vec![]];
+        }
+        if k > items.len() {
+            return Vec::new();
+        }
+
+        let mut buffer: Vec<T> = Vec::new();
+        let mut used: Vec<bool> = vec![false; items.len()];
+        let mut result: Vec<Vec<T>> = Vec::new();
+        backtrack(items, k, &mut buffer, &mut used, &mut result, k, 0);
+        result
+    }
 }
 
 #[cfg(test)]
