@@ -30,12 +30,33 @@ where
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::MulSpec;
 
 #[cfg(verus_only)]
 verus! {
+    spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: T,
+    ) -> bool
+        requires index <= values.len(),
+        decreases values.len() - index,
+    {
+        if index == values.len() {
+            true
+        } else {
+            accumulator.mul_req(values[index])
+                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index]))
+        }
+    }
+
     pub fn product_with_start<T>(values: &[T], start: T) -> T
     where
-        T: Copy + Mul<Output = T>,
+        T: Copy + Mul<Output = T> + MulSpec<Output = T>,
+        requires
+            T::obeys_mul_spec(),
+            product_from_valid(values@, 0, start),
     {
         let length = values.len();
         let mut index = 0usize;
@@ -44,15 +65,18 @@ verus! {
             invariant
                 index <= length,
                 length == values.len(),
-            decreases length - index
+                product_from_valid(values@, index as nat, result),
+            decreases length - index,
         {
-            result = result * values[index];
+            let value = values[index];
+            let previous = result;
+            result = previous * value;
+            assert(result == previous.mul_spec(value));
             index += 1;
         }
         result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
