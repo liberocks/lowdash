@@ -48,6 +48,7 @@
 /// let result = reject_map(&people, |person, _| (person.name.clone(), person.age > 30));
 /// assert_eq!(result, vec!["Alice".to_string(), "Bob".to_string()]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn reject_map<T, R, F>(collection: &[T], mut callback: F) -> Vec<R>
 where
     F: FnMut(&T, usize) -> (R, bool),
@@ -62,6 +63,46 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn reject_map<T, R, F>(
+        collection: &[T],
+        mut callback: F,
+    ) -> (result: Vec<R>)
+    where
+        F: FnMut(&T, usize) -> (R, bool),
+        requires
+            forall|item: &T, index: usize| call_requires(callback, (item, index)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let mut result: Vec<R> = Vec::with_capacity(collection.len());
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+            decreases collection.len() - index,
+        {
+            assert(index < collection.len());
+            let item = &collection[index];
+            assert(call_requires(callback, (item, index)));
+            let (value, reject) = callback(item, index);
+            if !reject {
+                result.push(value);
+            }
+            assert(result.len() <= index + 1);
+            index += 1;
+        }
+        assert(index == collection.len());
+        result
+    }
 }
 
 #[cfg(test)]
