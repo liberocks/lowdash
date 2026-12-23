@@ -27,7 +27,8 @@
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg_attr(verus_only, verus_verify)]
+#[cfg(not(verus_only))]
+#[cfg(not(verus_only))]
 fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     if collections.len() == 0 {
         return Vec::new();
@@ -36,11 +37,9 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     let first = collections[0];
     let mut item_index = 0usize;
     let mut result: Vec<T> = Vec::new();
-    #[cfg_attr(verus_only, verus_spec(invariant item_index <= first.len()))]
     while item_index < first.len() {
         let mut result_index = 0usize;
         let mut already_output = false;
-        #[cfg_attr(verus_only, verus_spec(invariant result_index <= result.len() && item_index < first.len()))]
         while result_index < result.len() && !already_output {
             if result[result_index] == first[item_index] {
                 already_output = true;
@@ -51,12 +50,10 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
         if !already_output {
             let mut collection_index = 1usize;
             let mut present_in_all = true;
-            #[cfg_attr(verus_only, verus_spec(invariant collection_index <= collections.len() && item_index < first.len()))]
             while collection_index < collections.len() && present_in_all {
                 let current = collections[collection_index];
                 let mut current_index = 0usize;
                 let mut found = false;
-                #[cfg_attr(verus_only, verus_spec(invariant current_index <= current.len() && collection_index < collections.len() && item_index < first.len()))]
                 while current_index < current.len() && !found {
                     if current[current_index] == first[item_index] {
                         found = true;
@@ -78,6 +75,70 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     result
 }
 
+#[cfg(verus_only)]
+verus! {
+fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
+    if collections.len() == 0 {
+        return Vec::new();
+    }
+
+    let first = collections[0];
+    let mut item_index = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    while item_index < first.len()
+        invariant
+            item_index <= first.len(),
+        decreases (first.len()) - item_index,
+    {
+        let mut result_index = 0usize;
+        let mut already_output = false;
+        while result_index < result.len() && !already_output
+            invariant
+                result_index <= result.len() && item_index < first.len(),
+            decreases (result.len() && item_index < first.len()) - result_index,
+        {
+            if result[result_index] == first[item_index] {
+                already_output = true;
+            }
+            result_index += 1;
+        }
+
+        if !already_output {
+            let mut collection_index = 1usize;
+            let mut present_in_all = true;
+            while collection_index < collections.len() && present_in_all
+                invariant
+                    collection_index <= collections.len() && item_index < first.len(),
+                decreases (collections.len() && item_index < first.len()) - collection_index,
+            {
+                let current = collections[collection_index];
+                let mut current_index = 0usize;
+                let mut found = false;
+                while current_index < current.len() && !found
+                    invariant
+                        current_index <= current.len() && collection_index < collections.len() && item_index < first.len(),
+                    decreases (current.len() && collection_index < collections.len() && item_index < first.len()) - current_index,
+                {
+                    if current[current_index] == first[item_index] {
+                        found = true;
+                    }
+                    current_index += 1;
+                }
+                if !found {
+                    present_in_all = false;
+                }
+                collection_index += 1;
+            }
+
+            if present_in_all {
+                result.push(first[item_index].clone());
+            }
+        }
+        item_index += 1;
+    }
+    result
+}
+}
 #[cfg(not(verus_only))]
 pub fn intersection<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
