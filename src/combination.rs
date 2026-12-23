@@ -70,52 +70,45 @@ verus! {
         k: usize,
         current: &mut Vec<T>,
         result: &mut Vec<Vec<T>>,
+        remaining: usize,
     )
         requires
             k <= items.len(),
             start <= items.len(),
             current.len() <= k,
             start <= items.len() - (k - current.len()),
+            remaining == k - current.len(),
         ensures
             final(current).len() == old(current).len(),
-        decreases k - current.len(),
+        decreases remaining, items.len() - remaining - start,
     {
-        if current.len() == k {
+        if remaining == 0 {
+            assert(current.len() == k);
             result.push(current.clone());
             return;
         }
 
-        let remaining = k - current.len();
         let end = items.len() - remaining;
         assert(remaining > 0);
+        assert(end + remaining == items.len());
         assert(end < items.len());
         assert(start <= end);
 
         let original_len = current.len();
-        let mut index = start;
-        while index <= end
-            invariant
-                start <= index,
-                index <= end,
-                current.len() == original_len,
-                original_len < k,
-                k <= items.len(),
-                end < items.len(),
-            decreases end - index,
-        {
-            assert(index < items.len());
-            current.push(items[index].clone());
-            assert(current.len() <= k);
-            assert(k - current.len() < k - original_len);
-            assert(index + 1 <= items.len() - (k - current.len()));
-            backtrack(items, index + 1, k, current, result);
-            current.pop();
-            assert(current.len() == original_len);
-            if index < end {
-                index += 1;
-            } else {
-                break;
-            }
+        assert(start < items.len());
+        current.push(items[start].clone());
+        assert(current.len() == original_len + 1);
+        assert(current.len() <= k);
+        assert(k - current.len() == remaining - 1);
+        assert(items.len() - (remaining - 1) == end + 1);
+        assert(start + 1 <= end + 1);
+        backtrack(items, start + 1, k, current, result, remaining - 1);
+        current.pop();
+        assert(current.len() == original_len);
+
+        if start < end {
+            assert(start + 1 <= end);
+            backtrack(items, start + 1, k, current, result, remaining);
         }
     }
 
@@ -136,7 +129,7 @@ verus! {
 
         let mut result: Vec<Vec<T>> = Vec::new();
         let mut current: Vec<T> = Vec::new();
-        backtrack(items, 0, k, &mut current, &mut result);
+        backtrack(items, 0, k, &mut current, &mut result, k);
         result
     }
 }
