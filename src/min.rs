@@ -1,7 +1,5 @@
 #![allow(clippy::eq_op)]
 
-use crate::common;
-
 /// Returns the minimum item, or `None` for an empty collection.
 /// Float comparisons treat `NaN` as incomparable; an all-`NaN` input returns a `NaN`.
 ///
@@ -54,6 +52,7 @@ use crate::common;
 /// let result = min(&collection);
 /// assert_eq!(result, Some(-1.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn min<T>(collection: &[T]) -> Option<T>
 where
     T: PartialOrd + Clone + 'static,
@@ -62,22 +61,51 @@ where
         return None;
     }
 
-    if common::is_floats::<T>() {
-        let mut min_idx = 0;
-        for i in 1..collection.len() {
-            if collection[i] < collection[min_idx] || collection[min_idx] != collection[min_idx] {
-                min_idx = i;
-            }
+    let mut min_idx = 0;
+    for i in 1..collection.len() {
+        if collection[i] < collection[min_idx] || collection[min_idx] != collection[min_idx] {
+            min_idx = i;
         }
-        Some(collection[min_idx].clone())
-    } else {
-        let mut min_idx = 0;
-        for i in 1..collection.len() {
-            if collection[i] < collection[min_idx] {
-                min_idx = i;
-            }
+    }
+    Some(collection[min_idx].clone())
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn min<T>(collection: &[T]) -> (result: Option<T>)
+    where
+        T: PartialOrd + Clone + 'static,
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => collection.len() == 0,
+            },
+    {
+        let length = collection.len();
+        if length == 0 {
+            return None;
         }
-        Some(collection[min_idx].clone())
+
+        let mut min_index = 0usize;
+        let mut index = 1usize;
+        while index < length
+            invariant
+                index <= length,
+                min_index < index,
+                length == collection.len(),
+            decreases length - index
+        {
+            if collection[index] < collection[min_index]
+                || collection[min_index] != collection[min_index]
+            {
+                min_index = index;
+            }
+            index += 1;
+        }
+        Some(collection[min_index].clone())
     }
 }
 
