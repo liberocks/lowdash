@@ -27,6 +27,7 @@
 /// assert!(result.contains(&3));
 /// assert!(result.contains(&4));
 /// ```
+#[cfg(not(verus_only))]
 pub fn keys<K, V>(maps: &[&std::collections::HashMap<K, V>]) -> Vec<K>
 where
     K: Clone + std::cmp::Eq + std::hash::Hash,
@@ -39,6 +40,71 @@ where
         }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::reject_recursive_types(K)]
+    #[verifier::reject_recursive_types(V)]
+    pub open spec fn total_map_keys<K, V>(
+        maps: Seq<&std::collections::HashMap<K, V>>,
+    ) -> nat
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+        decreases maps.len(),
+    {
+        if maps.len() == 0 {
+            0
+        } else {
+            let last_index = maps.len() as int - 1;
+            total_map_keys(maps.subrange(0, last_index))
+                + maps[last_index].len() as nat
+        }
+    }
+
+    pub fn keys<K, V>(maps: &[&std::collections::HashMap<K, V>]) -> (result: Vec<K>)
+    where
+        K: Clone + std::cmp::Eq + std::hash::Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            forall|i: int|
+                0 <= i && i < maps@.len() ==> vstd::std_specs::hash::hash_map_wf(maps@[i]),
+        ensures
+            result.len() as nat == total_map_keys(maps@),
+    {
+        let mut result: Vec<K> = Vec::new();
+        let mut map_index = 0usize;
+
+        while map_index < maps.len()
+            invariant
+                map_index <= maps.len(),
+                result.len() as nat == total_map_keys(maps@.take(map_index as int)),
+            decreases maps.len() - map_index,
+        {
+            let map = maps[map_index];
+            for key in iter: map.keys()
+                invariant
+                    result.len() as nat
+                        == total_map_keys(maps@.take(map_index as int))
+                            + iter.index() as nat,
+            {
+                result.push(key.clone());
+            }
+
+            assert(iter.index() == map.len());
+            assert(total_map_keys(maps@.take(map_index as int + 1))
+                == total_map_keys(maps@.take(map_index as int)) + map.len() as nat);
+            map_index += 1;
+        }
+
+        assert(map_index == maps.len());
+        assert(maps@.take(map_index as int) == maps@);
+        result
+    }
 }
 
 #[cfg(test)]
