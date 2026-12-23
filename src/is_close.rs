@@ -74,9 +74,9 @@ verus! {
         }
 
         let raw_difference = a - b;
-        let difference = if raw_difference < 0.0 { -raw_difference } else { raw_difference };
-        let abs_a = if a < 0.0 { -a } else { a };
-        let abs_b = if b < 0.0 { -b } else { b };
+        let difference = if raw_difference < 0.0 { 0.0 - raw_difference } else { raw_difference };
+        let abs_a = if a < 0.0 { 0.0 - a } else { a };
+        let abs_b = if b < 0.0 { 0.0 - b } else { b };
         let scale = if abs_a > abs_b { abs_a } else { abs_b };
         let relative_bound = relative_tolerance * scale;
         let tolerance = if relative_bound > absolute_tolerance {
