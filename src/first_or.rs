@@ -41,11 +41,26 @@
 /// let first_person = first_or(&empty_people, Person { name: "Default".to_string(), age: 0 });
 /// assert_eq!(first_person, Person { name: "Default".to_string(), age: 0 });
 /// ```
+#[cfg(not(verus_only))]
 pub fn first_or<T>(collection: &[T], fallback: T) -> T
 where
     T: Clone,
 {
     collection.first().cloned().unwrap_or(fallback)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn first_or<T: Clone>(collection: &[T], fallback: T) -> T {
+        if collection.len() == 0 {
+            fallback
+        } else {
+            collection[0].clone()
+        }
+    }
 }
 
 #[cfg(test)]
