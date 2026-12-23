@@ -37,6 +37,7 @@
 /// let all_names = reduce(&people, |acc, person, _| format!("{} {}", acc, person.name), String::new());
 /// assert_eq!(all_names.trim(), "Alice Bob Carol");
 /// ```
+#[cfg(not(verus_only))]
 pub fn reduce<T, R, F>(collection: &[T], accumulator: F, initial: R) -> R
 where
     F: Fn(R, &T, usize) -> R,
@@ -48,6 +49,46 @@ where
     acc
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn reduce<T, R, F>(
+        collection: &[T],
+        accumulator: F,
+        initial: R,
+    ) -> (result: R)
+    where
+        F: Fn(R, &T, usize) -> R,
+        requires
+            forall|acc: R, i: int|
+                0 <= i && i < collection.len()
+                    ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
+    {
+        let mut acc = initial;
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|acc: R, i: int|
+                    0 <= i && i < collection.len()
+                        ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
+            decreases collection.len() - index,
+        {
+            assert(index < collection.len());
+            proof {
+                assert(call_requires(
+                    accumulator,
+                    (acc, &collection[index as int], index as usize),
+                ));
+            }
+            acc = accumulator(acc, &collection[index], index);
+            index += 1;
+        }
+        acc
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
