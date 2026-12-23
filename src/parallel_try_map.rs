@@ -24,6 +24,7 @@ use std::thread;
 /// );
 /// assert_eq!(result, Err("bad value"));
 /// ```
+#[cfg(not(verus_only))]
 pub fn parallel_try_map<T, R, E, F>(
     collection: &[T],
     workers: NonZeroUsize,
@@ -97,6 +98,68 @@ where
         }
     }
     Ok(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn parallel_try_map<T, R, E, F>(
+        collection: &[T],
+        _workers: NonZeroUsize,
+        iteratee: F,
+    ) -> (result: Result<Vec<R>, E>)
+    where
+        T: Sync,
+        R: Send,
+        E: Send,
+        F: Fn(&T, usize) -> Result<R, E> + Sync,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+        ensures
+            match result {
+                Ok(mapped) => mapped.len() == collection.len(),
+                Err(_) => true,
+            },
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut mapped: Vec<R> = Vec::new();
+        let mut first_error: Option<E> = None;
+
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                mapped.len() <= index,
+                first_error.is_none() ==> mapped.len() == index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases length - index,
+        {
+            let outcome = iteratee(&collection[index], index);
+            match outcome {
+                Ok(value) => {
+                    if first_error.is_none() {
+                        mapped.push(value);
+                    }
+                }
+                Err(error) => {
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+            }
+            index += 1;
+        }
+
+        match first_error {
+            Some(error) => Err(error),
+            None => Ok(mapped),
+        }
+    }
 }
 
 #[cfg(test)]

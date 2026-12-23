@@ -24,6 +24,7 @@ use std::thread;
 /// );
 /// assert_eq!(result, Some(20));
 /// ```
+#[cfg(not(verus_only))]
 pub fn parallel_find_map<T, R, F>(collection: &[T], workers: NonZeroUsize, iteratee: F) -> Option<R>
 where
     T: Sync,
@@ -89,6 +90,76 @@ where
         }
     }
     None
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn parallel_find_map<T, R, F>(
+        collection: &[T],
+        _workers: NonZeroUsize,
+        iteratee: F,
+    ) -> (result: Option<R>)
+    where
+        T: Sync,
+        R: Send,
+        F: Fn(&T, usize) -> Option<R> + Sync,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+        ensures
+            match result {
+                Some(value) => exists|i: int|
+                    0 <= i && i < collection.len()
+                        && call_ensures(
+                            iteratee,
+                            (&collection[i], i as usize),
+                            Some(value),
+                        ),
+                None => true,
+            },
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut first: Option<R> = None;
+        let mut first_index: Option<usize> = None;
+
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                first.is_some() == first_index.is_some(),
+                match (first, first_index) {
+                    (Some(value), Some(found_index)) =>
+                        found_index < index
+                            && call_ensures(
+                                iteratee,
+                                (&collection[found_index as int], found_index),
+                                Some(value),
+                            ),
+                    (None, None) => true,
+                    _ => false,
+                },
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases length - index,
+        {
+            let item = &collection[index];
+            let candidate = iteratee(item, index);
+            assert(call_ensures(iteratee, (item, index), candidate));
+            if first.is_none() {
+                if let Some(value) = candidate {
+                    first = Some(value);
+                    first_index = Some(index);
+                }
+            }
+            index += 1;
+        }
+
+        first
+    }
 }
 
 #[cfg(test)]

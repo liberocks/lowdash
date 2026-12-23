@@ -78,9 +78,13 @@ verus! {
         ensures
             match result {
                 Some(_) => values.len() > 0,
-                None => true,
+                None => values.len() == 0,
             },
     {
+        if values.len() == 0 {
+            return None;
+        }
+
         let mut counts: HashMap<&T, usize> = HashMap::new();
         proof {
             reveal(vstd::std_specs::hash::hash_map_inv);
@@ -88,15 +92,17 @@ verus! {
             assert(vstd::std_specs::hash::hash_map_inv(&counts));
         }
 
-        let mut index = 0usize;
-        let mut max_count = 0usize;
-        let mut best: Option<&T> = None;
+        let first_count = counts.entry(&values[0]).or_insert(0usize);
+        *first_count = 1;
+        let mut index = 1usize;
+        let mut max_count = 1usize;
+        let mut best: Option<&T> = Some(&values[0]);
         while index < values.len()
             invariant
-                index <= values.len(),
+                1 <= index <= values.len(),
                 vstd::std_specs::hash::hash_map_inv(&counts),
                 counts.len() as nat <= index as nat,
-                best.is_some() ==> index > 0,
+                best.is_some(),
             decreases values.len() - index,
         {
             match counts.entry(&values[index]) {
@@ -110,10 +116,6 @@ verus! {
                 }
                 Entry::Vacant(entry) => {
                     entry.insert(1);
-                    if max_count == 0 {
-                        max_count = 1;
-                        best = Some(&values[index]);
-                    }
                 }
             }
             assert(counts.len() as nat <= index as nat + 1);
