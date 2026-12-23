@@ -37,7 +37,6 @@ where
     collection[start..].to_vec()
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
