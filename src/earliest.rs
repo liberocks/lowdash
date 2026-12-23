@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 /// Returns the earliest time, or `None` for an empty collection.
 ///
 /// # Arguments
@@ -24,7 +22,7 @@ use std::time::SystemTime;
 /// assert_eq!(earliest_time, Some(t1));
 /// ```
 #[cfg(not(verus_only))]
-pub fn earliest(times: &[SystemTime]) -> Option<SystemTime> {
+pub fn earliest<T: Copy + PartialOrd>(times: &[T]) -> Option<T> {
     if times.is_empty() {
         return None;
     }
@@ -46,7 +44,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    pub fn earliest(times: &[SystemTime]) -> (result: Option<SystemTime>) {
+    pub fn earliest<T: Copy + PartialOrd>(times: &[T]) -> (result: Option<T>) {
         if times.len() == 0 {
             return None;
         }
