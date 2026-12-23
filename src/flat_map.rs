@@ -48,6 +48,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn flat_map<T, R, F>(collection: &[T], iteratee: F) -> Vec<R>
 where
     F: Fn(&T, usize) -> Vec<R>,
@@ -60,6 +61,61 @@ where
     result
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn flat_map<T, R, F>(collection: &[T], iteratee: F) -> (result: Vec<R>)
+    where
+        F: Fn(&T, usize) -> Vec<R>,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<R> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            let mut mapped_items = iteratee(&collection[index], index);
+            let mut temporary: Vec<R> = Vec::new();
+
+            let mut remaining = mapped_items.len();
+            while remaining > 0
+                invariant
+                    remaining == mapped_items.len(),
+                decreases remaining
+            {
+                match mapped_items.pop() {
+                    Some(item) => temporary.push(item),
+                    None => assert(false),
+                }
+                remaining -= 1;
+            }
+
+            let mut restore_count = temporary.len();
+            while restore_count > 0
+                invariant
+                    restore_count == temporary.len(),
+                decreases restore_count
+            {
+                match temporary.pop() {
+                    Some(item) => result.push(item),
+                    None => assert(false),
+                }
+                restore_count -= 1;
+            }
+            index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
