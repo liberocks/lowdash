@@ -71,10 +71,17 @@ verus! {
         K: std::cmp::Eq + std::hash::Hash,
         V: std::cmp::PartialEq,
     {
-        for (key, item_value) in object.iter() {
-            if *item_value == value {
-                return Some(key);
+        let mut visited: Vec<&K> = Vec::new();
+        for key in iter: object.keys()
+            invariant
+                visited@.unref() == iter.seq().take(iter.index()).unref(),
+        {
+            if let Some(item_value) = object.get(key) {
+                if *item_value == value {
+                    return Some(key);
+                }
             }
+            visited.push(key);
         }
         None
     }
