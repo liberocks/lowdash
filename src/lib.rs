@@ -268,7 +268,6 @@ pub use first_or_empty::first_or_empty;
 pub use flat_map::flat_map;
 pub use flatten::flatten;
 pub use floating_mean::floating_mean;
-#[cfg(not(verus_only))]
 pub use floating_sum::floating_sum;
 pub use foreach::foreach;
 pub use foreach_while::foreach_while;
