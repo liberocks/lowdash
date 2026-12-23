@@ -36,7 +36,6 @@ pub fn covariance(x: &[f64], y: &[f64]) -> Option<f64> {
     result.is_finite().then_some(result)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
