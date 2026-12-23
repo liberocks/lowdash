@@ -14,43 +14,65 @@
 ///     vec![(Some(1), Some('a')), (Some(2), None), (Some(3), None)]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn zip_longest<T, U>(left: &[T], right: &[U]) -> Vec<(Option<T>, Option<U>)>
 where
     T: Clone,
     U: Clone,
 {
     let length = left.len().max(right.len());
-
-    if left.len() == right.len() {
-        let mut result = Vec::with_capacity(length);
-        for (left, right) in left.iter().zip(right) {
-            result.push((Some(left.clone()), Some(right.clone())));
-        }
-        return result;
-    }
-
     let mut result = Vec::with_capacity(length);
-    let common_length = left.len().min(right.len());
 
-    for (left, right) in left[..common_length].iter().zip(&right[..common_length]) {
-        result.push((Some(left.clone()), Some(right.clone())));
-    }
-
-    if left.len() > right.len() {
-        result.extend(
-            left[common_length..]
-                .iter()
-                .map(|item| (Some(item.clone()), None)),
-        );
-    } else {
-        result.extend(
-            right[common_length..]
-                .iter()
-                .map(|item| (None, Some(item.clone()))),
-        );
+    for index in 0..length {
+        let left_item = left.get(index).cloned();
+        let right_item = right.get(index).cloned();
+        result.push((left_item, right_item));
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn zip_longest<T, U>(left: &[T], right: &[U]) -> (result: Vec<(Option<T>, Option<U>)>)
+    where
+        T: Clone,
+        U: Clone,
+        ensures result.len() == if left.len() > right.len() {
+            left.len()
+        } else {
+            right.len()
+        },
+    {
+        let length = if left.len() > right.len() { left.len() } else { right.len() };
+        let mut index = 0usize;
+        let mut result: Vec<(Option<T>, Option<U>)> = Vec::new();
+
+        while index < length
+            invariant
+                index <= length,
+                result.len() == index,
+            decreases length - index
+        {
+            let left_item = if index < left.len() {
+                Some(left[index].clone())
+            } else {
+                None
+            };
+            let right_item = if index < right.len() {
+                Some(right[index].clone())
+            } else {
+                None
+            };
+            result.push((left_item, right_item));
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
