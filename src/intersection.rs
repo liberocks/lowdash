@@ -28,7 +28,6 @@
 use vstd::prelude::*;
 
 #[cfg(not(verus_only))]
-#[cfg(not(verus_only))]
 fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     if collections.len() == 0 {
         return Vec::new();
@@ -106,29 +105,30 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
         if !already_output {
             assert(item_index < first.len());
             let target = &first[item_index];
-            let mut collection_index = 1usize;
+            let mut collection_index = 0usize;
             let mut present_in_all = true;
             while collection_index < collections.len() && present_in_all
                 invariant
                     collection_index <= collections.len(),
                 decreases collections.len() - collection_index,
             {
-                assert(collection_index < collections.len());
-                let current = collections[collection_index];
-                let mut current_index = 0usize;
-                let mut found = false;
-                while current_index < current.len() && !found
-                    invariant
-                        current_index <= current.len(),
-                    decreases current.len() - current_index,
-                {
-                    if &current[current_index] == target {
-                        found = true;
+                if collection_index > 0 {
+                    let current = collections[collection_index];
+                    let mut current_index = 0usize;
+                    let mut found = false;
+                    while current_index < current.len() && !found
+                        invariant
+                            current_index <= current.len(),
+                        decreases current.len() - current_index,
+                    {
+                        if &current[current_index] == target {
+                            found = true;
+                        }
+                        current_index += 1;
                     }
-                    current_index += 1;
-                }
-                if !found {
-                    present_in_all = false;
+                    if !found {
+                        present_in_all = false;
+                    }
                 }
                 collection_index += 1;
             }
