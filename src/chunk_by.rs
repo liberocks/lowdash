@@ -17,6 +17,7 @@
 ///     vec![1],
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn chunk_by<T, K, F>(collection: &[T], mut iteratee: F) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -49,6 +50,67 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    #[verifier::reject_recursive_types(K)]
+    pub fn chunk_by<T, K, F>(
+        collection: &[T],
+        mut iteratee: F,
+    ) -> (result: Vec<Vec<T>>)
+    where
+        T: Clone,
+        K: PartialEq,
+        F: FnMut(&T) -> K,
+        requires
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let mut result: Vec<Vec<T>> = Vec::new();
+        if collection.len() == 0 {
+            return result;
+        }
+
+        let mut current_key = iteratee(&collection[0]);
+        let mut current_group: Vec<T> = Vec::new();
+        current_group.push(collection[0].clone());
+        let mut index = 1usize;
+
+        while index < collection.len()
+            invariant
+                1 <= index,
+                index <= collection.len(),
+                result.len() <= index - 1,
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(iteratee, (&collection[i],)),
+            decreases collection.len() - index,
+        {
+            let key = iteratee(&collection[index]);
+            if key == current_key {
+                current_group.push(collection[index].clone());
+            } else {
+                result.push(current_group);
+                current_group = Vec::new();
+                current_group.push(collection[index].clone());
+                current_key = key;
+            }
+            index += 1;
+        }
+
+        assert(result.len() <= index - 1);
+        result.push(current_group);
+        assert(result.len() <= collection.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
