@@ -24,6 +24,7 @@ use std::hash::Hash;
 /// assert_eq!(result["color"], "blue");
 /// assert_eq!(result["size"], "large");
 /// ```
+#[cfg(not(verus_only))]
 pub fn defaults<K, V>(maps: &[HashMap<K, V>]) -> HashMap<K, V>
 where
     K: Eq + Hash + Clone,
