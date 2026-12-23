@@ -58,7 +58,7 @@ pub fn pascal_case(str_input: &str) -> String {
             in_word = false;
         } else {
             if !in_word {
-                result.push(c.to_ascii_uppercase());
+                result.push(c.to_uppercase().next().unwrap_or(c));
                 in_word = true;
             } else {
                 result.push(c);
