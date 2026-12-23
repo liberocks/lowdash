@@ -69,11 +69,11 @@
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg_attr(verus_only, verus_verify)]
+#[cfg(not(verus_only))]
+#[cfg(not(verus_only))]
 fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
     let mut max_size = 0usize;
     let mut collection_index = 0usize;
-    #[cfg_attr(verus_only, verus_spec(invariant collection_index <= collections.len()))]
     while collection_index < collections.len() {
         let size = collections[collection_index].len();
         if size > max_size {
@@ -84,10 +84,8 @@ fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
 
     let mut round = 0usize;
     let mut result: Vec<T> = Vec::new();
-    #[cfg_attr(verus_only, verus_spec(invariant round <= max_size))]
     while round < max_size {
         let mut item_collection_index = 0usize;
-        #[cfg_attr(verus_only, verus_spec(invariant item_collection_index <= collections.len() && round < max_size))]
         while item_collection_index < collections.len() {
             let current = collections[item_collection_index];
             if round < current.len() {
@@ -100,6 +98,47 @@ fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
     result
 }
 
+#[cfg(verus_only)]
+verus! {
+fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
+    let mut max_size = 0usize;
+    let mut collection_index = 0usize;
+    while collection_index < collections.len()
+        invariant
+            collection_index <= collections.len(),
+        decreases (collections.len()) - collection_index,
+    {
+        let size = collections[collection_index].len();
+        if size > max_size {
+            max_size = size;
+        }
+        collection_index += 1;
+    }
+
+    let mut round = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    while round < max_size
+        invariant
+            round <= max_size,
+        decreases (max_size) - round,
+    {
+        let mut item_collection_index = 0usize;
+        while item_collection_index < collections.len()
+            invariant
+                item_collection_index <= collections.len() && round < max_size,
+            decreases (collections.len() && round < max_size) - item_collection_index,
+        {
+            let current = collections[item_collection_index];
+            if round < current.len() {
+                result.push(current[round].clone());
+            }
+            item_collection_index += 1;
+        }
+        round += 1;
+    }
+    result
+}
+}
 #[cfg(not(verus_only))]
 pub fn interleave<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
