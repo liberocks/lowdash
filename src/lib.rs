@@ -213,6 +213,7 @@ pub use chunk::chunk;
 pub use chunk_by::chunk_by;
 pub use chunk_string::chunk_string;
 pub use clamp::clamp;
+#[cfg(not(verus_only))]
 pub use combination::combination;
 pub use combination_count::combination_count;
 pub use compact::compact;
