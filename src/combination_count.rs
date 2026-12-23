@@ -44,6 +44,7 @@ pub fn combination_count(n: u64, k: u64) -> Option<u128> {
     Some(result)
 }
 
+#[cfg(not(verus_only))]
 fn greatest_common_divisor(mut left: u128, mut right: u128) -> u128 {
     while right != 0 {
         let remainder = left % right;
@@ -51,6 +52,27 @@ fn greatest_common_divisor(mut left: u128, mut right: u128) -> u128 {
         right = remainder;
     }
     left
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn greatest_common_divisor(mut left: u128, mut right: u128) -> u128 {
+        while right != 0
+            invariant
+                left <= u128::MAX,
+                right <= u128::MAX,
+            decreases right,
+        {
+            let remainder = left % right;
+            assert(remainder < right);
+            left = right;
+            right = remainder;
+        }
+        left
+    }
 }
 
 fn cancel_denominator(result: u128, denominator: &mut u128) -> Option<u128> {
