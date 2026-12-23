@@ -21,13 +21,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// ```
 #[cfg(not(verus_only))]
 fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
-    if times.is_empty() { return fallback; }
+    if times.is_empty() {
+        return fallback;
+    }
     let length = times.len();
     let mut index = 1usize;
     let mut best = times[0];
     while index < length {
         let current = times[index];
-        if current > best { best = current; }
+        if current > best {
+            best = current;
+        }
         index += 1;
     }
     best
