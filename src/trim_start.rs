@@ -43,7 +43,7 @@ verus! {
             let mut cut_index = 0usize;
             let mut matches = false;
             while cut_index < cutset.len()
-                invariant cut_index <= cutset.len(), start < length,
+                invariant cut_index <= cutset.len(), start < length, start < collection.len(),
                 decreases cutset.len() - cut_index
             {
                 if collection[start] == cutset[cut_index] {
