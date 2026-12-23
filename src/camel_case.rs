@@ -64,11 +64,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_ascii_uppercase();
+            let first = c.to_uppercase().next().unwrap_or(c);
             if has_first_character {
                 result.push(first);
             } else {
-                result.push(first.to_ascii_lowercase());
+                result.extend(first.to_lowercase());
                 has_first_character = true;
             }
             in_word = true;
