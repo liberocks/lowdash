@@ -38,6 +38,10 @@ pub fn latest(times: &[SystemTime]) -> SystemTime {
 use vstd::prelude::*;
 
 #[cfg(verus_only)]
+#[verifier::external_type_specification]
+pub struct ExSystemTime(std::time::SystemTime);
+
+#[cfg(verus_only)]
 verus! {
     pub fn latest(times: &[SystemTime]) -> SystemTime {
         if times.len() == 0 {
