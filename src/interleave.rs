@@ -126,7 +126,7 @@ fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
         while item_collection_index < collections.len()
             invariant
                 item_collection_index <= collections.len() && round < max_size,
-            decreases (collections.len() && round < max_size) - item_collection_index,
+            decreases collections.len() - item_collection_index,
         {
             let current = collections[item_collection_index];
             if round < current.len() {
