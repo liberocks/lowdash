@@ -17,6 +17,7 @@
 /// // Example: [2, 3]
 /// assert!(result.contains(&vec![2, 3]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn combination<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
     if k == 0 {
         return vec![vec![]];
@@ -56,6 +57,80 @@ pub fn combination<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
     let mut current = Vec::with_capacity(k);
     backtrack(items, 0, k, &mut current, &mut result);
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn backtrack<T: Clone>(
+        items: &[T],
+        start: usize,
+        k: usize,
+        current: &mut Vec<T>,
+        result: &mut Vec<Vec<T>>,
+    )
+        requires
+            k <= items.len(),
+            start <= items.len(),
+            current.len() <= k,
+        ensures
+            final(current).len() == old(current).len(),
+        decreases k - current.len(),
+    {
+        if current.len() == k {
+            result.push(current.clone());
+            return;
+        }
+
+        let remaining = k - current.len();
+        let end = items.len() - remaining;
+        assert(remaining > 0);
+        assert(end < items.len());
+        assert(start <= end);
+
+        let original_len = current.len();
+        let mut index = start;
+        while (index as int) <= end as int
+            invariant
+                start <= index,
+                index as int <= end as int + 1,
+                current.len() == original_len,
+                original_len < k,
+                end < items.len(),
+            decreases end as int + 1 - index as int,
+        {
+            assert(index < items.len());
+            current.push(items[index].clone());
+            assert(current.len() <= k);
+            backtrack(items, index + 1, k, current, result);
+            current.pop();
+            assert(current.len() == original_len);
+            index += 1;
+        }
+    }
+
+    pub fn combination<T: Clone>(
+        items: &[T],
+        k: usize,
+    ) -> (result: Vec<Vec<T>>)
+        ensures
+            k == 0 ==> result.len() == 1,
+            k > items.len() ==> result.len() == 0,
+    {
+        if k == 0 {
+            return vec![vec![]];
+        }
+        if k > items.len() {
+            return Vec::new();
+        }
+
+        let mut result: Vec<Vec<T>> = Vec::new();
+        let mut current: Vec<T> = Vec::new();
+        backtrack(items, 0, k, &mut current, &mut result);
+        result
+    }
 }
 
 #[cfg(test)]
