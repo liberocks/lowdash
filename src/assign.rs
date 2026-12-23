@@ -156,6 +156,7 @@ verus! {
         }
 
         assert(map_index == maps.len());
+        assert(maps@.take(map_index as int) == maps@);
         result
     }
 }
