@@ -57,6 +57,7 @@
 /// let compacted = compact(&floats);
 /// assert_eq!(compacted, vec![1.1, 2.2, 3.3, 4.4]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn compact<T>(collection: &[T]) -> Vec<T>
 where
     T: PartialEq + Clone + Default,
@@ -71,6 +72,36 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn compact<T>(collection: &[T]) -> (result: Vec<T>)
+    where
+        T: PartialEq + Clone + Default,
+        ensures result.len() <= collection.len(),
+    {
+        let zero = T::default();
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+            decreases collection.len() - index
+        {
+            if collection[index] != zero {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
