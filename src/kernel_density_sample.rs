@@ -55,10 +55,12 @@ pub fn kernel_density_sample(
     Some(samples)
 }
 
+#[cfg(not(verus_only))]
 struct Lcg {
     state: u64,
 }
 
+#[cfg(not(verus_only))]
 impl Lcg {
     const MULTIPLIER: u64 = 6_364_136_223_846_793_005;
     const INCREMENT: u64 = 1_442_695_040_888_963_407;
@@ -67,6 +69,62 @@ impl Lcg {
     fn new(seed: u64) -> Self {
         Self { state: seed }
     }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self
+            .state
+            .wrapping_mul(Self::MULTIPLIER)
+            .wrapping_add(Self::INCREMENT);
+        self.state
+    }
+
+    fn unit(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / Self::MANTISSA_DENOMINATOR
+    }
+
+    fn unit_open(&mut self) -> f64 {
+        ((self.next_u64() >> 11) as f64 + 1.0) / (Self::MANTISSA_DENOMINATOR + 1.0)
+    }
+
+    fn index_below(&mut self, upper: usize) -> usize {
+        let upper = upper as u64;
+        if upper <= 1 {
+            return 0;
+        }
+
+        let threshold = upper.wrapping_neg() % upper;
+        loop {
+            let candidate = self.next_u64();
+            if candidate >= threshold {
+                return (candidate % upper) as usize;
+            }
+        }
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    struct Lcg {
+        state: u64,
+    }
+
+    impl Lcg {
+        fn new(seed: u64) -> (result: Self)
+            ensures result.state == seed,
+        {
+            Self { state: seed }
+        }
+    }
+}
+
+#[cfg(verus_only)]
+impl Lcg {
+    const MULTIPLIER: u64 = 6_364_136_223_846_793_005;
+    const INCREMENT: u64 = 1_442_695_040_888_963_407;
+    const MANTISSA_DENOMINATOR: f64 = 9_007_199_254_740_992.0;
 
     fn next_u64(&mut self) -> u64 {
         self.state = self
