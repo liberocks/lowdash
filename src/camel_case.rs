@@ -21,7 +21,7 @@ pub fn camel_case(str_input: &str) -> String {
         return String::new();
     }
 
-    let mut result = String::new();
+    let mut result = String::with_capacity(str_input.len());
     let mut in_word = false;
     let mut has_first_character = false;
 
@@ -29,11 +29,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_ascii_uppercase();
+            let first = c.to_uppercase().next().unwrap_or(c);
             if has_first_character {
                 result.push(first);
             } else {
-                result.push(first.to_ascii_lowercase());
+                result.extend(first.to_lowercase());
                 has_first_character = true;
             }
             in_word = true;
@@ -56,7 +56,7 @@ pub fn camel_case(str_input: &str) -> String {
         return String::new();
     }
 
-    let mut result = String::with_capacity(str_input.len());
+    let mut result = String::new();
     let mut in_word = false;
     let mut has_first_character = false;
 
@@ -64,11 +64,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_uppercase().next().unwrap_or(c);
+            let first = c.to_ascii_uppercase();
             if has_first_character {
                 result.push(first);
             } else {
-                result.extend(first.to_lowercase());
+                result.push(first.to_ascii_lowercase());
                 has_first_character = true;
             }
             in_word = true;
