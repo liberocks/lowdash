@@ -68,6 +68,8 @@ verus! {
                 result.len() <= start,
                 last_start + size == length,
                 length == collection.len(),
+                size > 0,
+                step > 0,
             decreases last_start - start
         {
             assert(start + size <= length);
@@ -96,6 +98,7 @@ verus! {
             }
 
             let next_start = start + step;
+            assert(start + 1 <= next_start);
             assert(next_start <= last_start);
             assert(result.len() <= next_start);
             start = next_start;
