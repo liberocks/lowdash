@@ -28,6 +28,7 @@
 /// let result = find_key_by(&map, |_, v| *v > 2);
 /// assert_eq!(result, Some(&"c"));
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_key_by<K, V, F>(object: &std::collections::HashMap<K, V>, predicate: F) -> Option<&K>
 where
     K: std::cmp::Eq + std::hash::Hash,
@@ -39,6 +40,34 @@ where
         }
     }
     None
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn find_key_by<K, V, F>(
+        object: &std::collections::HashMap<K, V>,
+        predicate: F,
+    ) -> Option<&K>
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+        F: Fn(&K, &V) -> bool,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(object),
+            forall|key: &K, value: &V| call_requires(predicate, (key, value)),
+    {
+        for (key, value) in object.iter() {
+            if predicate(key, value) {
+                return Some(key);
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
