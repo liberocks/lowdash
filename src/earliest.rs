@@ -26,13 +26,17 @@ use std::time::SystemTime;
 /// ```
 #[cfg(not(verus_only))]
 fn earliest_impl<T: Copy + PartialOrd>(times: &[T]) -> Option<T> {
-    if times.is_empty() { return None; }
+    if times.is_empty() {
+        return None;
+    }
     let length = times.len();
     let mut index = 1usize;
     let mut best = times[0];
     while index < length {
         let current = times[index];
-        if current < best { best = current; }
+        if current < best {
+            best = current;
+        }
         index += 1;
     }
     Some(best)
