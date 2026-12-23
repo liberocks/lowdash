@@ -185,7 +185,7 @@ verus! {
             if finite_value(value) {
                 let scaled_value = value / scale;
                 let next = sum + scaled_value;
-                if magnitude(sum) >= scaled_magnitude(value) {
+                if magnitude(sum) >= magnitude(scaled_value) {
                     compensation += (sum - next) + scaled_value;
                 } else {
                     compensation += (scaled_value - next) + sum;
