@@ -50,9 +50,9 @@ verus! {
         if index == values.len() {
             true
         } else {
-            call_requires(iteratee, (&values[index],))
+            call_requires(iteratee, (&values[index as int],))
                 && forall|mapped: R|
-                    #[trigger] call_ensures(iteratee, (&values[index],), mapped)
+                    #[trigger] call_ensures(iteratee, (&values[index as int],), mapped)
                         ==> (accumulator.add_req(mapped)
                             && sum_by_adds_valid(
                                 values,
