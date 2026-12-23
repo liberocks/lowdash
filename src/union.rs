@@ -74,7 +74,7 @@ fn union_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
             while result_index < result.len() && !already_present
                 invariant
                     result_index <= result.len() && item_index < current.len(),
-                decreases (result.len() && item_index < current.len()) - result_index,
+                decreases result.len() - result_index,
             {
                 if result[result_index] == current[item_index] {
                     already_present = true;
