@@ -78,6 +78,7 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                R::obeys_add_spec(),
                 length == collection.len(),
                 sum_by_adds_valid(collection@, index as nat, result, iteratee),
             decreases length - index,
