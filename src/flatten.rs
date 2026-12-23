@@ -78,12 +78,6 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    #[verifier::external_trait_specification]
-    pub trait ExAsRef<T: std::marker::PointeeSized>: std::marker::PointeeSized {
-        type ExternalTraitSpecificationFor: std::convert::AsRef<T>;
-
-        fn as_ref(&self) -> &T;
-    }
 
     pub fn flatten<T, Slice>(collection: &[Slice]) -> (result: Vec<T>)
     where
