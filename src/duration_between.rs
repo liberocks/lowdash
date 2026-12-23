@@ -1,6 +1,7 @@
 use std::time::SystemTime;
 
 /// Time units for calculating duration.
+#[cfg(not(verus_only))]
 pub enum DurationUnit {
     Seconds,
     Minutes,
@@ -11,8 +12,10 @@ pub enum DurationUnit {
     Years,
 }
 
+#[cfg(not(verus_only))]
 impl DurationUnit {
     /// Returns the number of seconds in one unit.
+    #[cfg(not(verus_only))]
     fn seconds_per_unit(&self) -> u64 {
         match self {
             DurationUnit::Seconds => 1,
@@ -22,6 +25,50 @@ impl DurationUnit {
             DurationUnit::Weeks => 604_800,
             DurationUnit::Months => 2_629_746, // Average month (30.44 days)
             DurationUnit::Years => 31_557_600, // 365.25 days
+        }
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub enum DurationUnit {
+        Seconds,
+        Minutes,
+        Hours,
+        Days,
+        Weeks,
+        Months,
+        Years,
+    }
+
+    pub open spec fn duration_unit_seconds(unit: &DurationUnit) -> u64 {
+        match unit {
+            DurationUnit::Seconds => 1,
+            DurationUnit::Minutes => 60,
+            DurationUnit::Hours => 3600,
+            DurationUnit::Days => 86_400,
+            DurationUnit::Weeks => 604_800,
+            DurationUnit::Months => 2_629_746,
+            DurationUnit::Years => 31_557_600,
+        }
+    }
+
+    impl DurationUnit {
+        fn seconds_per_unit(&self) -> (result: u64)
+            ensures result == duration_unit_seconds(self),
+        {
+            match self {
+                DurationUnit::Seconds => 1,
+                DurationUnit::Minutes => 60,
+                DurationUnit::Hours => 3600,
+                DurationUnit::Days => 86_400,
+                DurationUnit::Weeks => 604_800,
+                DurationUnit::Months => 2_629_746,
+                DurationUnit::Years => 31_557_600,
+            }
         }
     }
 }
