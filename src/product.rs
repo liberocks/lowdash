@@ -62,8 +62,8 @@ verus! {
         if index == values.len() {
             true
         } else {
-            accumulator.mul_req(values[index])
-                && product_mults_valid(values, index + 1, accumulator.mul_spec(values[index]))
+            accumulator.mul_req(values[index as int])
+                && product_mults_valid(values, index + 1, accumulator.mul_spec(values[index as int]))
         }
     }
 
