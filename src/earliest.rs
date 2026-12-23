@@ -45,10 +45,6 @@ pub fn earliest(times: &[SystemTime]) -> Option<SystemTime> {
 use vstd::prelude::*;
 
 #[cfg(verus_only)]
-#[verifier::external_type_specification]
-pub struct ExSystemTime(std::time::SystemTime);
-
-#[cfg(verus_only)]
 verus! {
     pub fn earliest(times: &[SystemTime]) -> (result: Option<SystemTime>) {
         if times.len() == 0 {
