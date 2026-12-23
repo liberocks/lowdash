@@ -67,6 +67,7 @@ use std::hash::Hash;
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn partition_by<T, K, F>(collection: &[T], iteratee: F) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -92,6 +93,112 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn insert_seen_at_most_one<K>(
+        seen: &mut HashMap<K, usize>,
+        key: K,
+        index: usize,
+    )
+    where
+        K: Eq + Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_inv(seen),
+        ensures
+            vstd::std_specs::hash::hash_map_inv(final(seen)),
+            final(seen).len() <= old(seen).len() + 1,
+    {
+        let _previous = seen.insert(key, index);
+        proof {
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            broadcast use vstd::set::group_set_lemmas;
+            reveal(vstd::std_specs::hash::hash_map_insert_ensures);
+            assert forall|inserted_key: K, inserted_value: usize|
+                old(seen)@.insert(inserted_key, inserted_value).len() <= old(seen)@.len() + 1 by {
+                vstd::map::lemma_map_insert_domain(old(seen)@, inserted_key, inserted_value);
+                vstd::set::lemma_set_insert_len(old(seen)@.dom(), inserted_key);
+            }
+            assert(final(seen)@.len() <= old(seen)@.len() + 1);
+            assert(final(seen).len() <= old(seen).len() + 1);
+        }
+    }
+
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    #[verifier::reject_recursive_types(K)]
+    pub fn partition_by<T, K, F>(
+        collection: &[T],
+        iteratee: F,
+    ) -> (result: Vec<Vec<T>>)
+    where
+        T: Clone,
+        K: Eq + Hash,
+        F: Fn(&T) -> K,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::borrowed_key_hashing_matches::<K, K>(),
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let mut seen: HashMap<K, usize> = HashMap::new();
+        let mut result: Vec<Vec<T>> = Vec::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&seen));
+        }
+
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                vstd::std_specs::hash::hash_map_inv(&seen),
+                result.len() <= index,
+                forall|stored_key: K|
+                    seen@.contains_key(stored_key) ==> seen@[stored_key] < result.len(),
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(iteratee, (&collection[i],)),
+            decreases collection.len() - index,
+        {
+            let key = iteratee(&collection[index]);
+            let existing_index = seen.get(&key);
+            if let Some(group_index_ref) = existing_index {
+                let group_index = *group_index_ref;
+                proof {
+                    reveal(vstd::std_specs::hash::hash_map_get_ensures);
+                    let stored_key = choose|stored_key: K|
+                        seen@.contains_key(stored_key) && key.eq_spec(&stored_key);
+                    assert(seen@[stored_key] == group_index);
+                    assert(seen@[stored_key] < result.len());
+                }
+                result[group_index].push(collection[index].clone());
+            } else {
+                let group_index = result.len();
+                let mut group: Vec<T> = Vec::new();
+                group.push(collection[index].clone());
+                insert_seen_at_most_one(&mut seen, key, group_index);
+                result.push(group);
+            }
+
+            assert(result.len() <= index + 1);
+            index += 1;
+        }
+
+        assert(index == collection.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
