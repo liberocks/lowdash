@@ -106,7 +106,7 @@ verus! {
                 assert(divisor as int <= result as int);
                 if quotient == 0 {
                     assert(result as int
-                        == (quotient as int) * (divisor as int)
+                        == (divisor as int) * (quotient as int)
                             + (result as int) % (divisor as int));
                     assert(result as int == (result as int) % (divisor as int));
                     assert((result as int) < (divisor as int));
