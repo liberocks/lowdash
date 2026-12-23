@@ -52,7 +52,7 @@ verus! {
                 0 <= i && i < collection.len()
                     ==> call_requires(iteratee, (&collection[i],)),
         ensures
-            collection.len() == 0 ==> result == 0.0,
+            collection.len() == 0 ==> result == 0.0_f64,
     {
         let length = collection.len();
         if length == 0 {
