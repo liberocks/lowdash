@@ -49,6 +49,7 @@ use std::hash::Hash;
 /// expected.insert(5, 1);
 /// assert_eq!(result, expected);
 /// ```
+#[cfg(not(verus_only))]
 pub fn count_values_by<T, U, F>(collection: &[T], mapper: F) -> HashMap<U, usize>
 where
     U: Hash + Eq + Clone,
@@ -57,11 +58,65 @@ where
     let mut result = HashMap::new();
     for item in collection {
         let key = mapper(item);
-        *result.entry(key).or_insert(0) += 1;
+        let count = result.entry(key).or_insert(0);
+        *count = (*count).saturating_add(1);
     }
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    #[verifier::reject_recursive_types(U)]
+    pub fn count_values_by<T, U, F>(
+        collection: &[T],
+        mapper: F,
+    ) -> (result: HashMap<U, usize>)
+    where
+        U: Hash + Eq + Clone,
+        F: Fn(&T) -> U,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<U>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(mapper, (&collection[i],)),
+        ensures
+            result.len() as nat <= collection.len() as nat,
+    {
+        let mut result: HashMap<U, usize> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                vstd::std_specs::hash::hash_map_inv(&result),
+                result.len() as nat <= index as nat,
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(mapper, (&collection[i],)),
+            decreases collection.len() - index,
+        {
+            let key = mapper(&collection[index]);
+            let count = result.entry(key).or_insert(0usize);
+            *count = (*count).saturating_add(1);
+            assert(result.len() as nat <= index as nat + 1);
+            index += 1;
+        }
+
+        assert(index == collection.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
