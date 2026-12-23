@@ -51,9 +51,14 @@ use vstd::prelude::*;
 #[cfg(verus_only)]
 verus! {
     pub fn sliding<T: Clone>(collection: &[T], size: usize, step: usize) -> (result: Vec<Vec<T>>)
-        requires size > 0, step > 0,
         ensures result.len() <= collection.len(),
     {
+        if size == 0 {
+            panic!("Sliding size must be greater than 0");
+        }
+        if step == 0 {
+            panic!("Sliding step must be greater than 0");
+        }
         let length = collection.len();
         if size > length {
             return Vec::new();
