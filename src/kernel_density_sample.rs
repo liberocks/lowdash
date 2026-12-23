@@ -117,6 +117,20 @@ verus! {
         {
             Self { state: seed }
         }
+
+        fn next_u64(&mut self) -> (result: u64)
+            ensures
+                result == old(self).state
+                    .wrapping_mul(6_364_136_223_846_793_005u64)
+                    .wrapping_add(1_442_695_040_888_963_407u64),
+                final(self).state == result,
+        {
+            self.state = self
+                .state
+                .wrapping_mul(6_364_136_223_846_793_005u64)
+                .wrapping_add(1_442_695_040_888_963_407u64);
+            self.state
+        }
     }
 }
 
@@ -125,14 +139,6 @@ impl Lcg {
     const MULTIPLIER: u64 = 6_364_136_223_846_793_005;
     const INCREMENT: u64 = 1_442_695_040_888_963_407;
     const MANTISSA_DENOMINATOR: f64 = 9_007_199_254_740_992.0;
-
-    fn next_u64(&mut self) -> u64 {
-        self.state = self
-            .state
-            .wrapping_mul(Self::MULTIPLIER)
-            .wrapping_add(Self::INCREMENT);
-        self.state
-    }
 
     fn unit(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / Self::MANTISSA_DENOMINATOR
