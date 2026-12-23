@@ -337,7 +337,6 @@ pub use parallel_try_map::parallel_try_map;
 pub use partition_by::partition_by;
 pub use pascal_case::pascal_case;
 pub use percentile::percentile;
-#[cfg(not(verus_only))]
 pub use permutation::permutation;
 pub use permutation_count::permutation_count;
 pub use pick_by::pick_by;
