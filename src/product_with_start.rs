@@ -63,6 +63,7 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                T::obeys_mul_spec(),
                 length == values.len(),
                 product_from_valid(values@, index as nat, result),
             decreases length - index,
