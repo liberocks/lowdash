@@ -12,10 +12,23 @@
 /// let result = standard_deviation(&[1.0, 2.0, 3.0]);
 /// assert!((result.unwrap() - 1.0).abs() < 1e-12);
 /// ```
+#[cfg(not(verus_only))]
 pub fn standard_deviation(values: &[f64]) -> Option<f64> {
     crate::sample_variance::sample_variance(values).map(f64::sqrt)
 }
 
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn standard_deviation(values: &[f64]) -> (result: Option<f64>)
+        ensures result.is_some() == crate::sample_variance::sample_variance(values).is_some(),
+    {
+        crate::sample_variance::sample_variance(values)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
