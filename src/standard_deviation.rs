@@ -17,7 +17,6 @@ pub fn standard_deviation(values: &[f64]) -> Option<f64> {
     crate::sample_variance::sample_variance(values).map(f64::sqrt)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
