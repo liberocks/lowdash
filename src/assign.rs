@@ -114,7 +114,7 @@ verus! {
             decreases maps.len() - map_index,
         {
             assert(map_index < maps.len());
-            let map = maps[map_index];
+            let map = &maps[map_index];
             let previous_result_len = result.len();
             let mut processed = 0usize;
             for (key, value) in iter: map.iter()
@@ -142,7 +142,7 @@ verus! {
                 assert(current_prefix.len() == map_index as nat + 1);
                 assert(current_prefix.len() as int - 1 == map_index as int);
                 assert(current_prefix.subrange(0, map_index as int) == previous_prefix);
-                assert(current_prefix[map_index as int] == map);
+                assert(current_prefix[map_index as int].len() == map.len());
                 reveal(total_map_entries);
                 assert(total_map_entries(current_prefix)
                     == total_map_entries(current_prefix.subrange(0, map_index as int))
