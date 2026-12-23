@@ -60,6 +60,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn slice<T>(collection: &[T], start: isize, end: isize) -> Vec<T>
 where
     T: Clone,
@@ -94,6 +95,53 @@ where
     let end_usize = adjusted_end as usize;
 
     collection[start_usize..end_usize].to_vec()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn slice<T: Clone>(collection: &[T], start: isize, end: isize) -> (result: Vec<T>)
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let adjusted_start = if start < 0 {
+            let offset = (-(start + 1)) as usize + 1;
+            if offset > length { 0 } else { length - offset }
+        } else {
+            let positive = start as usize;
+            if positive > length { length } else { positive }
+        };
+        let adjusted_end = if end < 0 {
+            let offset = (-(end + 1)) as usize + 1;
+            if offset > length { 0 } else { length - offset }
+        } else {
+            let positive = end as usize;
+            if positive > length { length } else { positive }
+        };
+
+        if adjusted_start >= adjusted_end {
+            return Vec::new();
+        }
+
+        let mut index = adjusted_start;
+        let mut result: Vec<T> = Vec::new();
+        while index < adjusted_end
+            invariant
+                adjusted_start <= index,
+                index <= adjusted_end,
+                adjusted_end <= length,
+                length == collection.len(),
+                result.len() == index - adjusted_start,
+                result.len() <= length,
+            decreases adjusted_end - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
