@@ -31,15 +31,14 @@ use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
-    spec fn sum_adds_valid<T: AddSpec<Output = T> + Copy>(
+    pub spec fn sum_adds_valid<T: AddSpec<Output = T> + Copy>(
         values: Seq<T>,
         index: nat,
         accumulator: T,
     ) -> bool
-        requires index <= values.len(),
-        decreases values.len() - index,
+        decreases if index < values.len() { values.len() - index } else { 0 },
     {
-        if index == values.len() {
+        if index >= values.len() {
             true
         } else {
             accumulator.add_req(values[index as int])
