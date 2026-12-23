@@ -100,36 +100,6 @@ use vstd::std_specs::cmp::PartialEqSpec;
 
 #[cfg(verus_only)]
 verus! {
-    fn insert_seen_at_most_one<K>(
-        seen: &mut HashMap<K, usize>,
-        key: K,
-        index: usize,
-    )
-    where
-        K: Eq + Hash,
-        requires
-            vstd::std_specs::hash::obeys_key_model::<K>(),
-            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
-            vstd::std_specs::hash::hash_map_inv(seen),
-        ensures
-            vstd::std_specs::hash::hash_map_inv(final(seen)),
-            final(seen).len() <= old(seen).len() + 1,
-    {
-        let _previous = seen.insert(key, index);
-        proof {
-            broadcast use vstd::std_specs::hash::group_hash_axioms;
-            broadcast use vstd::map::group_map_lemmas;
-            broadcast use vstd::set::group_set_lemmas;
-            reveal(vstd::std_specs::hash::hash_map_insert_ensures);
-            assert forall|inserted_key: K, inserted_value: usize|
-                old(seen)@.insert(inserted_key, inserted_value).len() <= old(seen)@.len() + 1 by {
-                vstd::map::lemma_map_insert_domain(old(seen)@, inserted_key, inserted_value);
-                vstd::set::lemma_set_insert_len(old(seen)@.dom(), inserted_key);
-            }
-            assert(final(seen)@.len() <= old(seen)@.len() + 1);
-            assert(final(seen).len() <= old(seen).len() + 1);
-        }
-    }
 
     #[verifier::loop_isolation(false)]
     #[verifier::reject_recursive_types(T)]
@@ -179,9 +149,14 @@ verus! {
                 let group_index = *group_index_ref;
                 proof {
                     reveal(vstd::std_specs::hash::hash_map_get_ensures);
+                    assert(exists|stored_key: K|
+                        seen@.contains_key(stored_key)
+                            && key.eq_spec(&stored_key)
+                            && seen@[stored_key] == group_index);
                     let stored_key = choose|stored_key: K|
-                        seen@.contains_key(stored_key) && key.eq_spec(&stored_key);
-                    assert(seen@[stored_key] == group_index);
+                        seen@.contains_key(stored_key)
+                            && key.eq_spec(&stored_key)
+                            && seen@[stored_key] == group_index;
                     assert(seen@[stored_key] < result.len());
                 }
                 result[group_index].push(collection[index].clone());
@@ -189,8 +164,19 @@ verus! {
                 let group_index = result.len();
                 let mut group: Vec<T> = Vec::new();
                 group.push(collection[index].clone());
-                insert_seen_at_most_one(&mut seen, key, group_index);
                 result.push(group);
+                let _previous = seen.insert(key, group_index);
+                proof {
+                    broadcast use vstd::std_specs::hash::group_hash_axioms;
+                    broadcast use vstd::map::group_map_lemmas;
+                    broadcast use vstd::set::group_set_lemmas;
+                    reveal(vstd::std_specs::hash::hash_map_insert_ensures);
+                    assert(vstd::std_specs::hash::hash_map_inv(&seen));
+                    assert forall|stored_key: K|
+                        seen@.contains_key(stored_key)
+                            ==> seen@[stored_key] < result.len() by {
+                    }
+                }
             }
 
             assert(result.len() <= index + 1);
