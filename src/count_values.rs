@@ -67,13 +67,15 @@ use std::hash::Hash;
 /// );
 /// assert_eq!(result, expected);
 /// ```
+#[cfg(not(verus_only))]
 pub fn count_values<T>(collection: &[T]) -> HashMap<T, usize>
 where
     T: Hash + Eq + Clone,
 {
     let mut counts: HashMap<&T, usize> = HashMap::with_capacity(collection.len().min(128));
     for item in collection {
-        *counts.entry(item).or_insert(0) += 1;
+        let count = counts.entry(item).or_insert(0);
+        *count = (*count).saturating_add(1);
     }
 
     let mut result = HashMap::with_capacity(counts.len());
@@ -84,6 +86,107 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn insert_map_at_most_one<K, V>(
+        map: &mut HashMap<K, V>,
+        key: K,
+        value: V,
+    )
+    where
+        K: Eq + Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_inv(map),
+        ensures
+            vstd::std_specs::hash::hash_map_inv(final(map)),
+            final(map).len() <= old(map).len() + 1,
+    {
+        let _previous = map.insert(key, value);
+        proof {
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            broadcast use vstd::set::group_set_lemmas;
+            reveal(vstd::std_specs::hash::hash_map_insert_ensures);
+            assert forall|inserted_key: K, inserted_value: V|
+                old(map)@.insert(inserted_key, inserted_value).len() <= old(map)@.len() + 1 by {
+                vstd::map::lemma_map_insert_domain(old(map)@, inserted_key, inserted_value);
+                vstd::set::lemma_set_insert_len(old(map)@.dom(), inserted_key);
+            }
+            assert(final(map)@.len() <= old(map)@.len() + 1);
+            assert(final(map).len() <= old(map).len() + 1);
+        }
+    }
+
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    pub fn count_values<T>(
+        collection: &[T],
+    ) -> (result: HashMap<T, usize>)
+    where
+        T: Hash + Eq + Clone,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<T>(),
+            vstd::std_specs::hash::obeys_key_model::<&T>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+        ensures
+            result.len() as nat <= collection.len() as nat,
+    {
+        let mut counts: HashMap<&T, usize> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&counts));
+        }
+
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                vstd::std_specs::hash::hash_map_inv(&counts),
+                counts.len() as nat <= index as nat,
+            decreases collection.len() - index,
+        {
+            let count = counts.entry(&collection[index]).or_insert(0usize);
+            *count = (*count).saturating_add(1);
+            index += 1;
+        }
+
+        assert(index == collection.len());
+        assert(counts.len() as nat <= collection.len() as nat);
+
+        let mut result: HashMap<T, usize> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut processed = 0usize;
+        for (item, count) in iter: counts.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_inv(&counts),
+                vstd::std_specs::hash::hash_map_inv(&result),
+                processed == iter.index(),
+                iter.seq().len() == counts.len(),
+                processed <= counts.len(),
+                result.len() as nat <= processed as nat,
+            decreases counts.len() - processed,
+        {
+            insert_map_at_most_one(&mut result, (**item).clone(), *count);
+            processed += 1;
+        }
+
+        assert(processed == counts.len());
+        assert(result.len() as nat <= counts.len() as nat);
+        assert(result.len() as nat <= collection.len() as nat);
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use crate::common;
