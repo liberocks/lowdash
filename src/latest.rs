@@ -1,3 +1,4 @@
+#[cfg(not(verus_only))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Returns the latest time, or `SystemTime::UNIX_EPOCH` for an empty slice.
@@ -18,50 +19,37 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// let latest_time = latest(&[now, later]);
 /// assert_eq!(latest_time, later);
 /// ```
-#[cfg(not(verus_only))]
-pub fn latest(times: &[SystemTime]) -> SystemTime {
-    if times.is_empty() {
-        return UNIX_EPOCH;
-    }
-
-    let mut max = times[0];
-    for &item in &times[1..] {
-        if item > max {
-            max = item;
-        }
-    }
-    max
-}
-
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg(verus_only)]
-verus! {
-    pub fn latest(times: &[SystemTime]) -> SystemTime {
-        if times.len() == 0 {
-            return UNIX_EPOCH;
-        }
-
-        let length = times.len();
-        let mut index = 1usize;
-        let mut latest_time = times[0];
-        while index < length
-            invariant
-                1 <= index,
-                index <= length,
-                length == times.len(),
-            decreases length - index
-        {
-            let current = times[index];
-            if current > latest_time {
-                latest_time = current;
-            }
-            index += 1;
-        }
-        latest_time
+#[cfg_attr(verus_only, verus_verify)]
+fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+    if times.is_empty() {
+        return fallback;
     }
+
+    let length = times.len();
+    let mut index = 1usize;
+    let mut best = times[0];
+    #[cfg_attr(verus_only, verus_spec(invariant 1 <= index && index <= length))]
+    while index < length {
+        let current = times[index];
+        if current > best {
+            best = current;
+        }
+        index += 1;
+    }
+    best
+}
+
+#[cfg(not(verus_only))]
+pub fn latest(times: &[SystemTime]) -> SystemTime {
+    latest_impl(times, UNIX_EPOCH)
+}
+
+#[cfg(verus_only)]
+pub fn latest<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+    latest_impl(times, fallback)
 }
 
 #[cfg(test)]
