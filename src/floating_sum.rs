@@ -114,6 +114,8 @@ verus! {
             return 0.0;
         }
 
+        let mut positive_infinity = 0.0_f64;
+        let mut negative_infinity = 0.0_f64;
         let mut has_positive_infinity = false;
         let mut has_negative_infinity = false;
         let mut maximum_magnitude = 0.0_f64;
@@ -128,11 +130,13 @@ verus! {
         {
             let value = values[index];
             if value != value {
-                return f64::NAN;
+                return value;
             }
             if value > 0.0 && !finite_value(value) {
+                positive_infinity = value;
                 has_positive_infinity = true;
             } else if value < 0.0 && !finite_value(value) {
+                negative_infinity = value;
                 has_negative_infinity = true;
             } else {
                 let value_magnitude = magnitude(value);
@@ -151,13 +155,13 @@ verus! {
         }
 
         if has_positive_infinity && has_negative_infinity {
-            return f64::NAN;
+            return positive_infinity - positive_infinity;
         }
         if has_positive_infinity {
-            return f64::INFINITY;
+            return positive_infinity;
         }
         if has_negative_infinity {
-            return f64::NEG_INFINITY;
+            return negative_infinity;
         }
         if maximum_magnitude == 0.0 {
             return 0.0;
