@@ -154,7 +154,7 @@ verus! {
                 result.len() as nat <= processed as nat,
         {
             assert(processed < map.len());
-            if value_set.contains(v) {
+            if value_set.contains(value) {
                 insert_map_at_most_one(&mut result, key.clone(), value.clone());
             }
             assert(result.len() as nat <= processed as nat + 1);
