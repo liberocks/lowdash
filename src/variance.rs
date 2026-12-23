@@ -36,7 +36,6 @@ where
     Some(sum_squared_differences / count)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
