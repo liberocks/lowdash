@@ -56,6 +56,7 @@ use std::hash::Hash;
 ///     Person { name: "Bob".to_string(), age: 30 },
 /// ]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn group_by<T, U, F>(collection: &[T], iteratee: F) -> HashMap<U, Vec<T>>
 where
     T: Clone,
@@ -72,6 +73,60 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    #[verifier::reject_recursive_types(U)]
+    pub fn group_by<T, U, F>(
+        collection: &[T],
+        iteratee: F,
+    ) -> (result: HashMap<U, Vec<T>>)
+    where
+        T: Clone,
+        U: Eq + Hash + Clone,
+        F: Fn(&T) -> U,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<U>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            result.len() as nat <= collection.len() as nat,
+    {
+        let mut result: HashMap<U, Vec<T>> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                vstd::std_specs::hash::hash_map_inv(&result),
+                result.len() as nat <= index as nat,
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(iteratee, (&collection[i],)),
+            decreases collection.len() - index,
+        {
+            let key = iteratee(&collection[index]);
+            let group = result.entry(key).or_insert(Vec::new());
+            group.push(collection[index].clone());
+            assert(result.len() as nat <= index as nat + 1);
+            index += 1;
+        }
+
+        assert(index == collection.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
