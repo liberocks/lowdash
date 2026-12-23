@@ -3,11 +3,11 @@
 /// Newton iteration uses an overflow-safe integer average instead of adding
 /// candidate values directly, so it is safe for every `u128` input, including
 /// `u128::MAX`. For inputs at least two, it starts at `2^64` and takes at most
-/// 64 iterations.
+/// 65 iterations.
 ///
 /// # Complexity
 ///
-/// Runs in at most 64 iterations and uses `O(1)` space.
+/// Runs in at most 65 iterations and uses `O(1)` space.
 ///
 /// # Examples
 ///
