@@ -102,11 +102,78 @@ verus! {
         value - value == 0.0
     }
 
-
     fn magnitude(value: f64) -> f64 {
         if value < 0.0 { 0.0 - value } else { value }
     }
 
+    pub fn floating_sum(values: &[f64]) -> (result: f64)
+        ensures
+            values.len() == 0 ==> result == 0.0_f64,
+    {
+        if values.is_empty() {
+            return 0.0;
+        }
+
+        let mut positive_infinity = 0.0_f64;
+        let mut negative_infinity = 0.0_f64;
+        let mut has_positive_infinity = false;
+        let mut has_negative_infinity = false;
+        let mut maximum_magnitude = 0.0_f64;
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            if value != value {
+                return value;
+            }
+            if value > 0.0 && !finite_value(value) {
+                positive_infinity = value;
+                has_positive_infinity = true;
+            } else if value < 0.0 && !finite_value(value) {
+                negative_infinity = value;
+                has_negative_infinity = true;
+            } else {
+                let value_magnitude = magnitude(value);
+                if value_magnitude > maximum_magnitude {
+                    maximum_magnitude = value_magnitude;
+                }
+                let next = sum + value;
+                if magnitude(sum) >= magnitude(value) {
+                    compensation += (sum - next) + value;
+                } else {
+                    compensation += (value - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        if has_positive_infinity && has_negative_infinity {
+            return positive_infinity - positive_infinity;
+        }
+        if has_positive_infinity {
+            return positive_infinity;
+        }
+        if has_negative_infinity {
+            return negative_infinity;
+        }
+        if maximum_magnitude == 0.0 {
+            return 0.0;
+        }
+
+        let result = sum + compensation;
+        if finite_value(result) {
+            result
+        } else {
+            compensated_sum(values, maximum_magnitude) * maximum_magnitude
+        }
+    }
 
     fn compensated_sum(values: &[f64], scale: f64) -> (result: f64) {
         let mut sum = 0.0;
