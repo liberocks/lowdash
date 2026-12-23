@@ -13,26 +13,28 @@
 /// assert_eq!(harmonic_mean(&[1.0, 3.0]), Some(1.5));
 /// assert_eq!(harmonic_mean(&[0.0, 2.0]), Some(0.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn harmonic_mean(values: &[f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
     }
 
-    let mut minimum = f64::INFINITY;
-    let mut reciprocal_sum = 0.0;
-    let mut compensation = 0.0;
+    let mut has_zero = false;
     for &value in values {
         if !value.is_finite() || value < 0.0 {
             return None;
         }
-        if value == 0.0 {
-            return Some(0.0);
-        }
+        has_zero |= value == 0.0;
+    }
+    if has_zero {
+        return Some(0.0);
+    }
 
-        let reciprocal = if minimum.is_infinite() {
-            minimum = value;
-            1.0
-        } else if value < minimum {
+    let mut minimum = values[0];
+    let mut reciprocal_sum = 1.0;
+    let mut compensation = 0.0;
+    for &value in &values[1..] {
+        let reciprocal = if value < minimum {
             let scale = value / minimum;
             reciprocal_sum *= scale;
             compensation *= scale;
@@ -42,7 +44,7 @@ pub fn harmonic_mean(values: &[f64]) -> Option<f64> {
             minimum / value
         };
         let next = reciprocal_sum + reciprocal;
-        if reciprocal_sum.abs() >= reciprocal.abs() {
+        if reciprocal_sum >= reciprocal {
             compensation += (reciprocal_sum - next) + reciprocal;
         } else {
             compensation += (reciprocal - next) + reciprocal_sum;
@@ -53,6 +55,86 @@ pub fn harmonic_mean(values: &[f64]) -> Option<f64> {
     let mean_reciprocal = (reciprocal_sum + compensation) / values.len() as f64;
     let result = minimum / mean_reciprocal;
     result.is_finite().then_some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+pub fn harmonic_mean(values: &[f64]) -> (result: Option<f64>)
+    ensures
+        values.is_empty() ==> result.is_none(),
+{
+    if values.is_empty() {
+        return None;
+    }
+
+    let mut has_zero = false;
+    let mut validation_index = 0usize;
+    while validation_index < values.len()
+        invariant
+            validation_index <= values.len(),
+        decreases values.len() - validation_index,
+    {
+        let value = values[validation_index];
+        if value - value != 0.0 || value < 0.0 {
+            return None;
+        }
+        if value == 0.0 {
+            has_zero = true;
+        }
+        validation_index += 1;
+    }
+
+    if has_zero {
+        return Some(0.0);
+    }
+
+    let mut minimum = values[0];
+    let mut reciprocal_sum = 1.0;
+    let mut compensation = 0.0;
+    let mut index = 1usize;
+    while index < values.len()
+        invariant
+            1 <= index <= values.len(),
+        decreases values.len() - index,
+    {
+        let value = values[index];
+        if value < minimum {
+            let scale = value / minimum;
+            reciprocal_sum *= scale;
+            compensation *= scale;
+            minimum = value;
+            let reciprocal = 1.0;
+            let next = reciprocal_sum + reciprocal;
+            if reciprocal_sum >= reciprocal {
+                compensation += (reciprocal_sum - next) + reciprocal;
+            } else {
+                compensation += (reciprocal - next) + reciprocal_sum;
+            }
+            reciprocal_sum = next;
+        } else {
+            let reciprocal = minimum / value;
+            let next = reciprocal_sum + reciprocal;
+            if reciprocal_sum >= reciprocal {
+                compensation += (reciprocal_sum - next) + reciprocal;
+            } else {
+                compensation += (reciprocal - next) + reciprocal_sum;
+            }
+            reciprocal_sum = next;
+        }
+        index += 1;
+    }
+
+    let mean_reciprocal = (reciprocal_sum + compensation) / values.len() as f64;
+    let result = minimum / mean_reciprocal;
+    if result - result == 0.0 {
+        Some(result)
+    } else {
+        None
+    }
+}
 }
 
 #[cfg(test)]
@@ -74,6 +156,13 @@ mod tests {
     #[test]
     fn returns_zero_when_any_value_is_zero() {
         assert_eq!(harmonic_mean(&[10.0, 0.0, 20.0]), Some(0.0));
+    }
+
+    #[test]
+    fn rejects_invalid_values_after_zero() {
+        assert_eq!(harmonic_mean(&[0.0, f64::NAN]), None);
+        assert_eq!(harmonic_mean(&[0.0, f64::INFINITY]), None);
+        assert_eq!(harmonic_mean(&[0.0, -1.0]), None);
     }
 
     #[test]
