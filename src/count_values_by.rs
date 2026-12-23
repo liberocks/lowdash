@@ -58,7 +58,7 @@ where
     let mut result = HashMap::new();
     for item in collection {
         let key = mapper(item);
-        let count = result.entry(key).or_insert(0);
+        let count = result.entry(key).or_insert(0usize);
         *count = (*count).saturating_add(1);
     }
     result
