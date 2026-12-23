@@ -85,10 +85,6 @@ where
 use vstd::prelude::*;
 
 #[cfg(verus_only)]
-#[verifier::external_type_specification]
-pub struct ExSystemTime(std::time::SystemTime);
-
-#[cfg(verus_only)]
 verus! {
     pub fn latest_by<T, F>(collection: &[T], iteratee: F) -> (result: T)
     where
