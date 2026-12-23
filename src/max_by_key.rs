@@ -13,6 +13,7 @@
 /// let words = ["rust", "is", "fun"];
 /// assert_eq!(max_by_key(&words, |word| word.len()), Some("rust"));
 /// ```
+#[cfg(not(verus_only))]
 pub fn max_by_key<T, K, F>(collection: &[T], iteratee: F) -> Option<T>
 where
     T: Clone,
@@ -33,6 +34,64 @@ where
     }
 
     Some(max_item)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn max_by_key<T, K, F>(collection: &[T], iteratee: F) -> (result: Option<T>)
+    where
+        T: Clone,
+        K: Ord,
+        F: Fn(&T) -> K,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => true,
+            },
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut keys: Vec<K> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                keys.len() == index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            keys.push(iteratee(&collection[index]));
+            index += 1;
+        }
+
+        if length == 0 {
+            return None;
+        }
+
+        let mut best = 0usize;
+        let mut candidate = 1usize;
+        while candidate < length
+            invariant
+                candidate <= length,
+                best < candidate,
+                keys.len() == length,
+                length == collection.len(),
+            decreases length - candidate
+        {
+            if keys[candidate] > keys[best] {
+                best = candidate;
+            }
+            candidate += 1;
+        }
+        Some(collection[best].clone())
+    }
 }
 
 #[cfg(test)]
