@@ -42,9 +42,6 @@ pub fn combination<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
         let end = items.len() - remaining;
         for index in start..=end {
             current.push(items[index].clone());
-            assert(index + 1 <= end + 1);
-            assert(k - current.len() == remaining - 1);
-            assert(items.len() - (k - current.len()) == end + 1);
             backtrack(items, index + 1, k, current, result);
             current.pop();
         }
@@ -102,12 +99,15 @@ verus! {
                 index <= end,
                 current.len() == original_len,
                 original_len < k,
+                k <= items.len(),
                 end < items.len(),
             decreases end - index,
         {
             assert(index < items.len());
             current.push(items[index].clone());
             assert(current.len() <= k);
+            assert(k - current.len() < k - original_len);
+            assert(index + 1 <= items.len() - (k - current.len()));
             backtrack(items, index + 1, k, current, result);
             current.pop();
             assert(current.len() == original_len);
