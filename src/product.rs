@@ -51,7 +51,7 @@ use vstd::std_specs::convert::FromSpec;
 
 #[cfg(verus_only)]
 verus! {
-    pub spec fn product_mults_valid<T: MulSpec<Output = T> + Copy>(
+    pub open spec fn product_mults_valid<T: MulSpec<Output = T> + Copy>(
         values: Seq<T>,
         index: nat,
         accumulator: T,
