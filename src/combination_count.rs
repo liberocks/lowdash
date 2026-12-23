@@ -20,6 +20,7 @@
 /// assert_eq!(combination_count(5, 0), Some(1));
 /// assert_eq!(combination_count(2, 3), Some(0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn combination_count(n: u64, k: u64) -> Option<u128> {
     if k > n {
         return Some(0);
@@ -33,6 +34,9 @@ pub fn combination_count(n: u64, k: u64) -> Option<u128> {
         let mut denominator = i as u128;
 
         let common = greatest_common_divisor(numerator, denominator);
+        if common == 0 {
+            return None;
+        }
         numerator /= common;
         denominator /= common;
 
@@ -42,6 +46,39 @@ pub fn combination_count(n: u64, k: u64) -> Option<u128> {
     }
 
     Some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn combination_count(n: u64, k: u64) -> Option<u128> {
+        if k > n {
+            return Some(0);
+        }
+
+        let k = k.min(n - k);
+        let mut result = 1_u128;
+
+        for i in 1..=k {
+            let mut numerator = (n - i + 1) as u128;
+            let mut denominator = i as u128;
+
+            let common = greatest_common_divisor(numerator, denominator);
+            if common == 0 {
+                return None;
+            }
+            numerator /= common;
+            denominator /= common;
+
+            result = cancel_denominator(result, &mut denominator)?;
+
+            result = result.checked_mul(numerator)?;
+        }
+
+        Some(result)
+    }
 }
 
 #[cfg(not(verus_only))]
