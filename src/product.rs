@@ -82,6 +82,7 @@ verus! {
         while index < length
             invariant
                 index <= length,
+                T::obeys_mul_spec(),
                 length == collection.len(),
                 product_mults_valid(collection@, index as nat, result),
             decreases length - index,
