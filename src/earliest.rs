@@ -1,4 +1,4 @@
-/// Returns the earliest time, or `None` for an empty collection.
+#[cfg(not(verus_only))]\nuse std::time::SystemTime;\n\n/// Returns the earliest time, or `None` for an empty collection.
 ///
 /// # Arguments
 ///
@@ -18,52 +18,40 @@
 /// let t2 = t1 + Duration::new(60, 0);
 /// let t3 = t1 + Duration::new(120, 0);
 /// let times = vec![t2, t1, t3];
-/// let earliest_time = earliest(&times);
-/// assert_eq!(earliest_time, Some(t1));
-/// ```
-#[cfg(not(verus_only))]
-pub fn earliest<T: Copy + PartialOrd>(times: &[T]) -> Option<T> {
+/// let earliest_time = earliest(&ti#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verus_verify)]
+fn earliest_impl<T: Copy + PartialOrd>(times: &[T]) -> Option<T> {
     if times.is_empty() {
         return None;
     }
 
-    let mut min = times[0];
-
-    for &item in &times[1..] {
-        if item < min {
-            min = item;
+    let length = times.len();
+    let mut index = 1usize;
+    let mut best = times[0];
+    #[cfg_attr(verus_only, verus_spec(invariant 1 <= index && index <= length))]
+    while index < length {
+        let current = times[index];
+        if current < best {
+            best = current;
         }
+        index += 1;
     }
-
-    Some(min)
+    Some(best)
 }
 
+#[cfg(not(verus_only))]
+pub fn earliest(times: &[SystemTime]) -> Option<SystemTime> {
+    earliest_impl(times)
+}
 
 #[cfg(verus_only)]
-use vstd::prelude::*;
+pub fn earliest<T: Copy + PartialOrd>(times: &[T]) -> Option<T> {
+    earliest_impl(times)
+}
 
-#[cfg(verus_only)]
-verus! {
-    pub fn earliest<T: Copy + PartialOrd>(times: &[T]) -> (result: Option<T>) {
-        if times.len() == 0 {
-            return None;
-        }
-
-        let length = times.len();
-        let mut index = 1usize;
-        let mut earliest_time = times[0];
-        while index < length
-            invariant
-                1 <= index,
-                index <= length,
-                length == times.len(),
-            decreases length - index
-        {
-            let current = times[index];
-            if current < earliest_time {
-                earliest_time = current;
-            }
-            index += 1;
+x += 1;
         }
         Some(earliest_time)
     }
