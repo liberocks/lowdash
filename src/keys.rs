@@ -86,19 +86,18 @@ verus! {
             decreases maps.len() - map_index,
         {
             let map = maps[map_index];
-            let mut key_index = 0usize;
+            let previous_result_len = result.len();
             for key in iter: map.keys()
                 invariant
-                    key_index == iter.index(),
                     result.len() as nat
-                        == total_map_keys(maps@.take(map_index as int))
-                            + key_index as nat,
+                        == previous_result_len as nat + iter.index() as nat,
             {
                 result.push(key.clone());
-                key_index += 1;
             }
 
-            assert(key_index == map.len());
+            assert(result.len() as nat == previous_result_len as nat + map.len() as nat);
+            assert(maps@[map_index as int] == map);
+            reveal(total_map_keys);
             assert(total_map_keys(maps@.take(map_index as int + 1))
                 == total_map_keys(maps@.take(map_index as int)) + map.len() as nat);
             map_index += 1;
