@@ -18,6 +18,7 @@
 /// assert_eq!(greatest_common_divisor(&[0, 18]), 18);
 /// assert_eq!(greatest_common_divisor(&[]), 0);
 /// ```
+#[cfg(not(verus_only))]
 pub fn greatest_common_divisor(values: &[u64]) -> u64 {
     let mut result = 0;
 
@@ -31,6 +32,29 @@ pub fn greatest_common_divisor(values: &[u64]) -> u64 {
     result
 }
 
+#[cfg(verus_only)]
+verus! {
+    pub fn greatest_common_divisor(values: &[u64]) -> u64 {
+        let length = values.len();
+        let mut index = 0usize;
+        let mut result = 0u64;
+        while index < length
+            invariant
+                index <= length,
+                length == values.len(),
+            decreases length - index
+        {
+            result = greatest_common_divisor_pair(result, values[index]);
+            if result == 1 {
+                return 1;
+            }
+            index += 1;
+        }
+        result
+    }
+}
+
+#[cfg(not(verus_only))]
 fn greatest_common_divisor_pair(mut left: u64, mut right: u64) -> u64 {
     while right != 0 {
         let remainder = left % right;
@@ -38,6 +62,23 @@ fn greatest_common_divisor_pair(mut left: u64, mut right: u64) -> u64 {
         right = remainder;
     }
     left
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn greatest_common_divisor_pair(mut left: u64, mut right: u64) -> u64 {
+        while right != 0
+            decreases right
+        {
+            let remainder = left % right;
+            left = right;
+            right = remainder;
+        }
+        left
+    }
 }
 
 #[cfg(test)]
