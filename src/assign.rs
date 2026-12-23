@@ -44,19 +44,17 @@ use vstd::prelude::*;
 verus! {
     pub open spec fn total_map_entries<K, V>(
         maps: Seq<HashMap<K, V>>,
-        prefix: nat,
     ) -> nat
     where
         K: Eq + std::hash::Hash,
-        requires
-            prefix <= maps.len(),
-        decreases prefix,
+        decreases maps.len(),
     {
-        if prefix == 0 {
+        if maps.len() == 0 {
             0
         } else {
-            total_map_entries(maps, (prefix - 1nat) as nat)
-                + maps[(prefix - 1nat) as int].len() as nat
+            let last_index = maps.len() as int - 1;
+            total_map_entries(maps.subrange(0, last_index))
+                + maps[last_index].len() as nat
         }
     }
 
@@ -98,7 +96,7 @@ verus! {
             forall|i: int|
                 0 <= i && i < maps@.len() ==> vstd::std_specs::hash::hash_map_wf(&maps@[i]),
         ensures
-            result.len() as nat <= total_map_entries(maps@, maps@.len()),
+            result.len() as nat <= total_map_entries(maps@),
     {
         let mut result: HashMap<K, V> = HashMap::new();
         proof {
@@ -112,7 +110,7 @@ verus! {
             invariant
                 vstd::std_specs::hash::hash_map_inv(&result),
                 map_index <= maps.len(),
-                result.len() as nat <= total_map_entries(maps@, map_index as nat),
+                result.len() as nat <= total_map_entries(maps@.take(map_index as int)),
             decreases maps.len() - map_index,
         {
             assert(map_index < maps.len());
@@ -139,13 +137,21 @@ verus! {
                 <= previous_result_len as nat + map.len() as nat);
             assert(map.len() == maps@[map_index as int].len());
             proof {
+                let previous_prefix = maps@.take(map_index as int);
+                let current_prefix = maps@.take(map_index as int + 1);
+                assert(current_prefix.len() == map_index as nat + 1);
+                assert(current_prefix.len() as int - 1 == map_index as int);
+                assert(current_prefix.subrange(0, map_index as int) == previous_prefix);
+                assert(current_prefix[map_index as int] == map);
                 reveal(total_map_entries);
-                assert(total_map_entries(maps@, map_index as nat + 1)
-                    == total_map_entries(maps@, map_index as nat)
-                        + maps@[map_index as int].len() as nat);
+                assert(total_map_entries(current_prefix)
+                    == total_map_entries(current_prefix.subrange(0, map_index as int))
+                        + current_prefix[map_index as int].len() as nat);
+                assert(total_map_entries(current_prefix)
+                    == total_map_entries(previous_prefix) + map.len() as nat);
             }
             assert(result.len() as nat
-                <= total_map_entries(maps@, map_index as nat + 1));
+                <= total_map_entries(maps@.take(map_index as int + 1)));
             map_index += 1;
         }
 
