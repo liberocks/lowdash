@@ -67,8 +67,11 @@ verus! {
         {
             let value = collection[index];
             let previous = result;
-            result = previous + value;
-            assert(result == previous.add_spec(value));
+            assert(T::obeys_add_spec());
+            assert(previous.add_req(value));
+            let next = std::ops::Add::add(previous, value);
+            assert(next == previous.add_spec(value));
+            result = next;
             index += 1;
         }
         result
