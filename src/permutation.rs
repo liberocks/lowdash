@@ -92,6 +92,7 @@ verus! {
                 index <= items.len(),
                 buffer.len() == original_buffer_len,
                 original_buffer_len < k,
+                k <= items.len(),
                 used.len() == items.len(),
                 used@ == original_used,
             decreases items.len() - index,
@@ -102,8 +103,14 @@ verus! {
             }
 
             used[index] = true;
+            assert(buffer.len() == original_buffer_len);
+            assert(buffer.len() < k);
             buffer.push(items[index].clone());
+            assert(buffer.len() == original_buffer_len + 1);
             assert(buffer.len() <= k);
+            assert(k <= items.len());
+            assert(used.len() == items.len());
+            assert(k - buffer.len() < k - original_buffer_len);
             backtrack(items, k, buffer, used, result);
             buffer.pop();
             used[index] = false;
