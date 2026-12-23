@@ -19,6 +19,7 @@
 /// let mean_y = mean_by(&objects, |&(_, y)| y as f64);
 /// assert!((mean_y - 6.0).abs() < f64::EPSILON);
 /// ```
+#[cfg(not(verus_only))]
 pub fn mean_by<T, F>(collection: &[T], iteratee: F) -> f64
 where
     F: Fn(&T) -> f64,
@@ -35,6 +36,48 @@ where
     sum / length as f64
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn mean_by<T, F>(
+        collection: &[T],
+        iteratee: F,
+    ) -> (result: f64)
+    where
+        F: Fn(&T) -> f64,
+        requires
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+        ensures
+            collection.len() == 0 ==> result == 0.0,
+    {
+        let length = collection.len();
+        if length == 0 {
+            return 0.0;
+        }
+
+        let mut index = 0usize;
+        let mut sum = 0.0_f64;
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index,
+        {
+            let value = iteratee(&collection[index]);
+            sum += value;
+            index += 1;
+        }
+
+        sum / length as f64
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
