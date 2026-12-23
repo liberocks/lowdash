@@ -65,6 +65,14 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
+    fn finite_value(value: f64) -> bool {
+        value == value && value != f64::INFINITY && value != f64::NEG_INFINITY
+    }
+
+    fn magnitude(value: f64) -> f64 {
+        if value < 0.0 { -value } else { value }
+    }
+
     pub fn weighted_mean(
         values: &[f64],
         weights: &[f64],
@@ -90,17 +98,17 @@ verus! {
         {
             let value = values[index];
             let weight = weights[index];
-            if !value.is_finite() || !weight.is_finite() || weight < 0.0 {
+            if !finite_value(value) || !finite_value(weight) || weight < 0.0 {
                 return None;
             }
 
             let product = value * weight;
-            if !product.is_finite() {
+            if !finite_value(product) {
                 return None;
             }
 
             let next_weighted_sum = weighted_sum + product;
-            if weighted_sum.abs() >= product.abs() {
+            if magnitude(weighted_sum) >= magnitude(product) {
                 weighted_compensation += (weighted_sum - next_weighted_sum) + product;
             } else {
                 weighted_compensation += (product - next_weighted_sum) + weighted_sum;
@@ -108,7 +116,7 @@ verus! {
             weighted_sum = next_weighted_sum;
 
             let next_weight = total_weight + weight;
-            if total_weight.abs() >= weight.abs() {
+            if magnitude(total_weight) >= magnitude(weight) {
                 weight_compensation += (total_weight - next_weight) + weight;
             } else {
                 weight_compensation += (weight - next_weight) + total_weight;
@@ -118,12 +126,12 @@ verus! {
         }
 
         let total_weight = total_weight + weight_compensation;
-        if total_weight <= 0.0 || !total_weight.is_finite() {
+        if total_weight <= 0.0 || !finite_value(total_weight) {
             return None;
         }
 
         let result = (weighted_sum + weighted_compensation) / total_weight;
-        if result.is_finite() {
+        if finite_value(result) {
             Some(result)
         } else {
             None
