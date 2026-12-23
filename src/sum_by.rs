@@ -30,16 +30,48 @@ where
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
+    spec fn sum_by_adds_valid<T, R, F>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: R,
+        iteratee: F,
+    ) -> bool
+    where
+        R: AddSpec<Output = R> + Copy,
+        F: Fn(&T) -> R,
+        requires index <= values.len(),
+        decreases values.len() - index,
+    {
+        if index == values.len() {
+            true
+        } else {
+            call_requires(iteratee, (&values[index],))
+                && forall|mapped: R|
+                    #[trigger] call_ensures(iteratee, (&values[index],), mapped)
+                        ==> (accumulator.add_req(mapped)
+                            && sum_by_adds_valid(
+                                values,
+                                index + 1,
+                                accumulator.add_spec(mapped),
+                                iteratee,
+                            ))
+        }
+    }
+
     pub fn sum_by<T, R, F>(collection: &[T], iteratee: F) -> R
     where
         F: Fn(&T) -> R,
-        R: Add<Output = R> + Default + Copy,
+        R: Add<Output = R> + AddSpec<Output = R> + Default + Copy,
         requires
-            forall|i: int| 0 <= i < collection.len()
-                ==> #[trigger] call_requires(iteratee, (&collection[i],)),
+            R::obeys_add_spec(),
+            forall|initial: R|
+                call_ensures(R::default, (), initial)
+                    ==> sum_by_adds_valid(collection@, 0, initial, iteratee),
     {
         let length = collection.len();
         let mut index = 0usize;
@@ -48,17 +80,20 @@ verus! {
             invariant
                 index <= length,
                 length == collection.len(),
-                forall|i: int| 0 <= i < collection.len()
-                    ==> #[trigger] call_requires(iteratee, (&collection[i],)),
-            decreases length - index
+                sum_by_adds_valid(collection@, index as nat, result, iteratee),
+            decreases length - index,
         {
-            result = result + iteratee(&collection[index]);
+            assert(call_requires(iteratee, (&collection[index],)));
+            let value = iteratee(&collection[index]);
+            assert(call_ensures(iteratee, (&collection[index],), value));
+            let previous = result;
+            result = previous + value;
+            assert(result == previous.add_spec(value));
             index += 1;
         }
         result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
