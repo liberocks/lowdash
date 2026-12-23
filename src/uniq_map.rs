@@ -42,9 +42,9 @@ verus! {
         U: PartialEq,
         F: Fn(&T, usize) -> U,
         requires
-            forall|i: int|
-                0 <= i && i < collection@.len() && i <= usize::MAX as int
-                    ==> call_requires(transform, (&collection@[i], i as usize)),
+            forall|i: usize|
+                i < collection.len()
+                    ==> call_requires(transform, (&collection@[i as int], i)),
         ensures
             result.len() <= collection.len(),
     {
@@ -59,10 +59,11 @@ verus! {
                 result.len() <= index,
             decreases length - index,
         {
+            assert(call_requires(
+                transform,
+                (&collection@[index as int], index),
+            ));
             let item = &collection[index];
-            assert((index as int) < collection@.len());
-            assert(index as int <= usize::MAX as int);
-            assert(call_requires(transform, (item, index)));
             let value = transform(item, index);
             if !result.contains(&value) {
                 result.push(value);
