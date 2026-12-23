@@ -55,7 +55,7 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
                 let mut current_index = 0usize;
                 let mut found = false;
                 while current_index < current.len() && !found {
-                    if &current[current_index] == target {
+                    if current[current_index] == first[item_index] {
                         found = true;
                     }
                     current_index += 1;
@@ -104,16 +104,16 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
         }
 
         if !already_output {
+            assert(item_index < first.len());
+            let target = &first[item_index];
             let mut collection_index = 1usize;
             let mut present_in_all = true;
             while collection_index < collections.len() && present_in_all
                 invariant
-                    collection_index <= collections.len() && item_index < first.len(),
+                    collection_index <= collections.len(),
                 decreases collections.len() - collection_index,
             {
                 assert(collection_index < collections.len());
-                assert(item_index < first.len());
-                let target = &first[item_index];
                 let current = collections[collection_index];
                 let mut current_index = 0usize;
                 let mut found = false;
@@ -122,7 +122,7 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
                         current_index <= current.len(),
                     decreases current.len() - current_index,
                 {
-                    if current[current_index] == first[item_index] {
+                    if &current[current_index] == target {
                         found = true;
                     }
                     current_index += 1;
@@ -134,7 +134,7 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
             }
 
             if present_in_all {
-                result.push(first[item_index].clone());
+                result.push(target.clone());
             }
         }
         item_index += 1;
