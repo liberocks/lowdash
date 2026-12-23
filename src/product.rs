@@ -88,8 +88,11 @@ verus! {
         {
             let value = collection[index];
             let previous = result;
-            result = previous * value;
-            assert(result == previous.mul_spec(value));
+            assert(T::obeys_mul_spec());
+            assert(previous.mul_req(value));
+            let next = std::ops::Mul::mul(previous, value);
+            assert(next == previous.mul_spec(value));
+            result = next;
             index += 1;
         }
         result
