@@ -108,7 +108,7 @@ verus! {
 
     pub fn floating_sum(values: &[f64]) -> (result: f64)
         ensures
-            values.len() == 0 ==> result == 0.0,
+            values.len() == 0 ==> result == 0.0_f64,
     {
         if values.is_empty() {
             return 0.0;
