@@ -62,7 +62,7 @@ verus! {
         } else {
             element_num as nat
         };
-        if length == 0 { 0 } else { length - 1 }
+        if length == 0 { 0 } else { length - (1 as nat) }
     }
 
     pub open spec fn range_from_adds_valid<T: AddSpec<Output = T>>(
@@ -79,7 +79,7 @@ verus! {
                 && range_from_adds_valid(
                     current.add_spec(step),
                     step,
-                    remaining - 1,
+                    remaining - (1 as nat),
                 )
         }
     }
