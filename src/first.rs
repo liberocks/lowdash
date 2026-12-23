@@ -20,6 +20,15 @@
 /// assert_eq!(first_num, 0); // i32::default() is 0
 /// assert!(!exists);
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures result.1 == (collection.len() > 0)
+    )
+)]
 pub fn first<T>(collection: &[T]) -> (T, bool)
 where
     T: Clone + Default,
