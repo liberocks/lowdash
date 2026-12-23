@@ -48,9 +48,9 @@ verus! {
         requires
             vstd::std_specs::hash::obeys_key_model::<K>(),
             vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
-            vstd::std_specs::hash::hash_map_wf(map),
+            vstd::std_specs::hash::hash_map_inv(map),
         ensures
-            vstd::std_specs::hash::hash_map_wf(final(map)),
+            vstd::std_specs::hash::hash_map_inv(final(map)),
             final(map).len() <= old(map).len() + 1,
     {
         let _previous = map.insert(key, value);
@@ -83,10 +83,16 @@ verus! {
             result.len() <= map.len(),
     {
         let mut result: HashMap<K, R> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
         let mut processed = 0usize;
         for (key, value) in iter: map.iter()
             invariant
-                vstd::std_specs::hash::hash_map_wf(&result),
+                vstd::std_specs::hash::hash_map_inv(&result),
                 processed == iter.index(),
                 result.len() <= processed,
         {
