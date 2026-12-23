@@ -60,7 +60,7 @@ verus! {
             decreases length - index,
         {
             let item = &collection[index];
-            assert(index as int < collection@.len());
+            assert((index as int) < collection@.len());
             assert(index as int <= usize::MAX as int);
             assert(call_requires(transform, (item, index)));
             let value = transform(item, index);
