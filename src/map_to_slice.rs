@@ -22,6 +22,7 @@ use std::collections::HashMap;
 /// assert!(transformed.contains(&"a:1".to_string()));
 /// assert!(transformed.contains(&"b:2".to_string()));
 /// ```
+#[cfg(not(verus_only))]
 pub fn map_to_slice<K, V, R, F>(map: &HashMap<K, V>, iteratee: F) -> Vec<R>
 where
     K: Eq + std::hash::Hash,
@@ -32,6 +33,37 @@ where
         result.push(iteratee(k, v));
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn map_to_slice<K, V, R, F>(map: &HashMap<K, V>, iteratee: F) -> (result: Vec<R>)
+    where
+        K: Eq + std::hash::Hash,
+        F: Fn(&K, &V) -> R,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(map),
+            forall|key: &K, value: &V| call_requires(iteratee, (key, value)),
+        ensures
+            result.len() == map.len(),
+    {
+        let mut result: Vec<R> = Vec::new();
+        for (key, value) in iter: map.iter()
+            invariant
+                result.len() == iter.index(),
+        {
+            assert(call_requires(iteratee, (key, value)));
+            let transformed = iteratee(key, value);
+            result.push(transformed);
+        }
+        result
+    }
 }
 
 #[cfg(test)]
