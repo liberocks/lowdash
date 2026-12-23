@@ -31,6 +31,7 @@ use std::collections::HashMap;
 ///    assert_eq!(result.get(key), Some(value));
 /// }
 /// ```
+#[cfg(not(verus_only))]
 pub fn invert<K, V>(input: &HashMap<K, V>) -> HashMap<V, K>
 where
     K: Clone + std::cmp::Eq + std::hash::Hash,
@@ -41,6 +42,73 @@ where
         inverted.insert(v.clone(), k.clone());
     }
     inverted
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn insert_at_most_one<K, V>(map: &mut HashMap<K, V>, key: K, value: V)
+    where
+        K: Eq + std::hash::Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_inv(map),
+        ensures
+            vstd::std_specs::hash::hash_map_inv(final(map)),
+            final(map).len() <= old(map).len() + 1,
+    {
+        let _previous = map.insert(key, value);
+        proof {
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            broadcast use vstd::set::group_set_lemmas;
+            reveal(vstd::std_specs::hash::hash_map_insert_ensures);
+            assert forall|inserted_key: K, inserted_value: V|
+                old(map)@.insert(inserted_key, inserted_value).len() <= old(map)@.len() + 1 by {
+                vstd::map::lemma_map_insert_domain(old(map)@, inserted_key, inserted_value);
+                vstd::set::lemma_set_insert_len(old(map)@.dom(), inserted_key);
+            }
+            assert(final(map)@.len() <= old(map)@.len() + 1);
+            assert(final(map).len() <= old(map).len() + 1);
+        }
+    }
+
+    #[verifier::loop_isolation(false)]
+    pub fn invert<K, V>(input: &HashMap<K, V>) -> (result: HashMap<V, K>)
+    where
+        K: Clone + std::cmp::Eq + std::hash::Hash,
+        V: Clone + std::cmp::Eq + std::hash::Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::obeys_key_model::<V>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(input),
+        ensures
+            result.len() <= input.len(),
+    {
+        let mut result: HashMap<V, K> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+        let mut processed = 0usize;
+        for (key, value) in iter: input.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_inv(&result),
+                processed == iter.index(),
+                result.len() <= processed,
+        {
+            assert(processed < input.len());
+            insert_at_most_one(&mut result, value.clone(), key.clone());
+            processed += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
