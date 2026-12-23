@@ -77,7 +77,6 @@ verus! {
             decreases collection.len() - index,
         {
             assert(index < collection.len());
-            assert(call_requires(accumulator, (acc, &collection[index], index)));
             acc = accumulator(acc, &collection[index], index);
             index += 1;
         }
