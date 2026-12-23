@@ -44,6 +44,15 @@
 /// assert_eq!(last_person, Person::default());
 /// assert!(!exists);
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(
+    verus_only,
+    verus_spec(result =>
+        ensures result.1 == (collection.len() > 0)
+    )
+)]
 pub fn last<T>(collection: &[T]) -> (T, bool)
 where
     T: Clone + Default,
