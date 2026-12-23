@@ -31,6 +31,7 @@ use std::collections::HashMap;
 ///    assert_eq!(result.get(key), Some(value));
 /// }
 /// ```
+#[cfg(not(verus_only))]
 pub fn invert<K, V>(input: &HashMap<K, V>) -> HashMap<V, K>
 where
     K: Clone + std::cmp::Eq + std::hash::Hash,
@@ -41,6 +42,36 @@ where
         inverted.insert(v.clone(), k.clone());
     }
     inverted
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn invert<K, V>(input: &HashMap<K, V>) -> (result: HashMap<V, K>)
+    where
+        K: Clone + std::cmp::Eq + std::hash::Hash,
+        V: Clone + std::cmp::Eq + std::hash::Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::obeys_key_model::<V>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(input),
+        ensures
+            result.len() <= input.len(),
+    {
+        let mut result: HashMap<V, K> = HashMap::new();
+        for (key, value) in iter: input.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_wf(&result),
+                result.len() <= iter.index(),
+        {
+            result.insert(value.clone(), key.clone());
+        }
+        result
+    }
 }
 
 #[cfg(test)]
