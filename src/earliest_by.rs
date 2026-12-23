@@ -63,7 +63,7 @@ where
     }
 
     let first = collection[0].clone();
-    let mut earliest_time = iteratee(&first);
+    let mut earliest_time = iteratee(&collection[0]);
     let mut earliest = &collection[0];
     let mut found_later = false;
 
@@ -105,7 +105,7 @@ verus! {
         }
 
         let first = collection[0].clone();
-        let mut best_time = iteratee(&first);
+        let mut best_time = iteratee(&collection[0]);
         let mut best_index = 0usize;
         let length = collection.len();
         let mut index = 1usize;
