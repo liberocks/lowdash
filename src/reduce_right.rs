@@ -84,6 +84,12 @@ verus! {
             decreases index,
         {
             let item_index = index - 1;
+            proof {
+                assert(call_requires(
+                    accumulator,
+                    (acc, &collection[item_index as int], item_index as usize),
+                ));
+            }
             acc = accumulator(acc, &collection[item_index], item_index);
             index = item_index;
         }
