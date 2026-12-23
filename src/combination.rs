@@ -112,6 +112,26 @@ verus! {
         }
     }
 
+    pub fn combination<T: Clone>(
+        items: &[T],
+        k: usize,
+    ) -> (result: Vec<Vec<T>>)
+        ensures
+            k == 0 ==> result.len() == 1,
+            k > items.len() ==> result.len() == 0,
+    {
+        if k == 0 {
+            return vec![vec![]];
+        }
+        if k > items.len() {
+            return Vec::new();
+        }
+
+        let mut result: Vec<Vec<T>> = Vec::new();
+        let mut current: Vec<T> = Vec::new();
+        backtrack(items, 0, k, &mut current, &mut result, k);
+        result
+    }
 }
 
 #[cfg(test)]
