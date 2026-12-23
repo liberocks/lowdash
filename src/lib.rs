@@ -378,7 +378,6 @@ pub use subset::subset;
 pub use substring::substring;
 pub use sum::sum;
 pub use sum_by::sum_by;
-#[cfg(not(verus_only))]
 pub use sum_products::sum_products;
 pub use symmetric_difference::symmetric_difference;
 pub use take::take;
