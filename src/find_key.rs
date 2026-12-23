@@ -66,23 +66,15 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
+    #[verifier::loop_isolation(false)]
     pub fn find_key<K, V>(object: &std::collections::HashMap<K, V>, value: V) -> Option<&K>
     where
         K: std::cmp::Eq + std::hash::Hash,
         V: std::cmp::PartialEq,
     {
-        let ghost mut visited: Seq<K> = Seq::empty();
-        for key in iter: object.keys()
-            invariant
-                visited == iter.seq().take(iter.index()).unref(),
-        {
-            if let Some(item_value) = object.get(key) {
-                if *item_value == value {
-                    return Some(key);
-                }
-            }
-            proof {
-                visited = visited.push(*key);
+        for (key, item_value) in object.iter() {
+            if *item_value == value {
+                return Some(key);
             }
         }
         None
