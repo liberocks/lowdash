@@ -62,9 +62,12 @@ verus! {
         assert(k <= n);
         let mut result = 1_u128;
 
-        for i in 1..=k {
+        for i in iter: 1..=k
+            invariant
+                k <= n,
+                i <= k,
+        {
             assert(i >= 1);
-            assert(i <= k);
             assert(i <= n);
             let mut numerator = (n - i + 1) as u128;
             let mut denominator = i as u128;
