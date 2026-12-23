@@ -18,6 +18,7 @@
 /// assert_eq!(clamp(-5, 0, 10), 0); // Value below minimum
 /// assert_eq!(clamp(15, 0, 10), 10); // Value above maximum
 /// ```
+#[cfg(not(verus_only))]
 pub fn clamp<T: PartialOrd>(value: T, min: T, max: T) -> T {
     if value < min {
         min
@@ -25,6 +26,22 @@ pub fn clamp<T: PartialOrd>(value: T, min: T, max: T) -> T {
         max
     } else {
         value
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn clamp<T: PartialOrd>(value: T, min: T, max: T) -> T {
+        if value < min {
+            min
+        } else if value > max {
+            max
+        } else {
+            value
+        }
     }
 }
 
