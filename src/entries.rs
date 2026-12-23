@@ -60,6 +60,14 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
+    #[verifier::reject_recursive_types(K)]
+    #[verifier::reject_recursive_types(V)]
+    #[verifier::external_type_specification]
+    pub struct ExEntry<K, V>(crate::entries::Entry<K, V>);
+}
+
+#[cfg(verus_only)]
+verus! {
     pub fn entries<K, V>(map: &HashMap<K, V>) -> (result: Vec<Entry<K, V>>)
     where
         K: Clone + std::cmp::Eq + std::hash::Hash,
