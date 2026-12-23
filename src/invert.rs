@@ -63,12 +63,18 @@ verus! {
             result.len() <= input.len(),
     {
         let mut result: HashMap<V, K> = HashMap::new();
+        let mut processed = 0usize;
         for (key, value) in iter: input.iter()
             invariant
                 vstd::std_specs::hash::hash_map_wf(&result),
-                result.len() <= iter.index(),
+                processed == iter.index(),
+                result.len() <= processed,
         {
+            assert(processed < input.len());
+            let previous_len = result.len();
             result.insert(value.clone(), key.clone());
+            assert(result.len() <= previous_len + 1);
+            processed += 1;
         }
         result
     }
