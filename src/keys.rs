@@ -65,6 +65,7 @@ verus! {
         }
     }
 
+    #[verifier::loop_isolation(false)]
     pub fn keys<K, V>(maps: &[&std::collections::HashMap<K, V>]) -> (result: Vec<K>)
     where
         K: Clone + std::cmp::Eq + std::hash::Hash,
@@ -87,14 +88,21 @@ verus! {
         {
             let map = maps[map_index];
             let previous_result_len = result.len();
+            let mut key_index = 0usize;
             for key in iter: map.keys()
                 invariant
+                    key_index == iter.index(),
+                    iter.seq().len() == map.len(),
+                    key_index <= map.len(),
                     result.len() as nat
-                        == previous_result_len as nat + iter.index() as nat,
+                        == previous_result_len as nat + key_index as nat,
             {
+                assert(key_index < map.len());
                 result.push(key.clone());
+                key_index += 1;
             }
 
+            assert(key_index == map.len());
             assert(result.len() as nat == previous_result_len as nat + map.len() as nat);
             assert(maps@[map_index as int] == map);
             reveal(total_map_keys);
