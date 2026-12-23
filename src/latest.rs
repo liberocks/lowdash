@@ -19,27 +19,44 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// let latest_time = latest(&[now, later]);
 /// assert_eq!(latest_time, later);
 /// ```
-#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg_attr(verus_only, verus_verify)]
+#[cfg(not(verus_only))]
 fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
-    if times.is_empty() {
-        return fallback;
-    }
-
+    if times.is_empty() { return fallback; }
     let length = times.len();
     let mut index = 1usize;
     let mut best = times[0];
-    #[cfg_attr(verus_only, verus_spec(invariant 1 <= index && index <= length))]
     while index < length {
         let current = times[index];
-        if current > best {
-            best = current;
-        }
+        if current > best { best = current; }
         index += 1;
     }
     best
+}
+
+#[cfg(verus_only)]
+verus! {
+    fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+        if times.is_empty() { return fallback; }
+        let length = times.len();
+        let mut index = 1usize;
+        let mut best = times[0];
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == times.len(),
+            decreases length - index,
+        {
+            let current = times[index];
+            if current > best { best = current; }
+            index += 1;
+        }
+        best
+    }
+
+    pub fn latest<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+        latest_impl(times, fallback)
+    }
 }
 
 #[cfg(not(verus_only))]
@@ -48,9 +65,7 @@ pub fn latest(times: &[SystemTime]) -> SystemTime {
 }
 
 #[cfg(verus_only)]
-pub fn latest<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
-    latest_impl(times, fallback)
-}
+use vstd::prelude::*;
 
 #[cfg(test)]
 mod tests {
