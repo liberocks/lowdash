@@ -1,4 +1,5 @@
-/// Converts a string to `camelCase` using word boundaries.
+/// Converts a string to `camelCase` using word boundaries and ASCII case mapping.
+/// Non-ASCII characters are preserved.
 ///
 /// # Arguments
 /// * `str_input` - String to convert.
@@ -15,6 +16,7 @@
 /// assert_eq!(camel_case("lorem_ipsum"), "loremIpsum");
 /// assert_eq!(camel_case("FooBarBazHello"), "fooBarBazHello");
 /// ```
+#[cfg(not(verus_only))]
 pub fn camel_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -28,11 +30,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_uppercase().next().unwrap_or(c);
+            let first = crate::common::ascii_uppercase(c);
             if has_first_character {
                 result.push(first);
             } else {
-                result.extend(first.to_lowercase());
+                result.push(crate::common::ascii_lowercase(first));
                 has_first_character = true;
             }
             in_word = true;
@@ -42,6 +44,106 @@ pub fn camel_case(str_input: &str) -> String {
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+pub open spec fn camel_case_step(
+    state: (Seq<char>, bool, bool),
+    c: char,
+) -> (Seq<char>, bool, bool) {
+    let result = state.0;
+    let in_word = state.1;
+    let has_first_character = state.2;
+    if c.is_whitespace() || c == '-' || c == '_' {
+        (result, false, has_first_character)
+    } else if !in_word {
+        let first = crate::common::ascii_uppercase_spec(c);
+        if has_first_character {
+            (result.push(first), true, true)
+        } else {
+            (
+                result.push(crate::common::ascii_lowercase_spec(first)),
+                true,
+                true,
+            )
+        }
+    } else {
+        (result.push(c), true, has_first_character)
+    }
+}
+
+pub open spec fn camel_case_state(
+    input: Seq<char>,
+    processed: nat,
+) -> (Seq<char>, bool, bool)
+    decreases processed,
+{
+    if processed == 0 || processed > input.len() {
+        (Seq::<char>::empty(), false, false)
+    } else {
+        camel_case_step(
+            camel_case_state(input, (processed - 1nat) as nat),
+            input[processed - 1nat],
+        )
+    }
+}
+
+pub fn camel_case(str_input: &str) -> (result: String)
+    ensures result@ == camel_case_state(str_input@, str_input@.len()).0,
+{
+    if str_input.is_empty() {
+        return String::new();
+    }
+
+    let mut result = String::new();
+    let mut in_word = false;
+    let mut has_first_character = false;
+
+    for c in iter: str_input.chars()
+        invariant
+            iter.seq() == str_input@,
+            (result@, in_word, has_first_character)
+                == camel_case_state(str_input@, iter.index() as nat),
+    {
+        if c.is_whitespace() || c == '-' || c == '_' {
+            in_word = false;
+        } else if !in_word {
+            let first = crate::common::ascii_uppercase(c);
+            if has_first_character {
+                result.push(first);
+            } else {
+                result.push(crate::common::ascii_lowercase(first));
+                has_first_character = true;
+            }
+            in_word = true;
+        } else {
+            result.push(c);
+        }
+        proof {
+            reveal(camel_case_step);
+            reveal(camel_case_state);
+            assert(camel_case_state(
+                str_input@,
+                (iter.index() + 1) as nat,
+            ) == camel_case_step(
+                camel_case_state(str_input@, iter.index() as nat),
+                c,
+            ));
+            assert((result@, in_word, has_first_character)
+                == camel_case_step(
+                    camel_case_state(str_input@, iter.index() as nat),
+                    c,
+                ));
+        }
+    }
+
+    result
+}
+
 }
 
 #[cfg(test)]
@@ -109,17 +211,10 @@ mod tests {
     }
 
     #[test]
-    fn preserves_unicode_case_expansion_behavior() {
-        for input in ["İSTANBUL", "ßeta", "ὈΔΥΣΣΕΎΣ", "___éclair"] {
-            let pascal = crate::pascal_case::pascal_case(input);
-            let mut chars = pascal.chars();
-            let first = chars.next().expect("sample has a word");
-            let mut expected = String::with_capacity(pascal.len());
-            expected.extend(first.to_lowercase());
-            expected.push_str(chars.as_str());
-
-            assert_eq!(camel_case(input), expected);
-        }
+    fn preserves_non_ascii_characters() {
+        assert_eq!(camel_case("İSTANBUL"), "İSTANBUL");
+        assert_eq!(camel_case("ßeta"), "ßeta");
+        assert_eq!(camel_case("___éclair"), "éclair");
     }
 
     #[test]

@@ -11,6 +11,7 @@
 ///
 /// assert_eq!(covariance(&[1.0, 2.0, 3.0], &[2.0, 4.0, 6.0]), Some(2.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn covariance(x: &[f64], y: &[f64]) -> Option<f64> {
     if x.len() < 2 || x.len() != y.len() {
         return None;
@@ -35,6 +36,49 @@ pub fn covariance(x: &[f64], y: &[f64]) -> Option<f64> {
     result.is_finite().then_some(result)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn covariance(x: &[f64], y: &[f64]) -> (result: Option<f64>)
+        ensures result.is_some() ==> x.len() >= 2 && x.len() == y.len(),
+    {
+        if x.len() < 2 || x.len() != y.len() {
+            return None;
+        }
+        let length = x.len();
+        let mut count = 0.0;
+        let mut mean_x = 0.0;
+        let mut mean_y = 0.0;
+        let mut co_moment = 0.0;
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == x.len(),
+                length == y.len(),
+            decreases length - index
+        {
+            let value_x = x[index];
+            let value_y = y[index];
+            if value_x - value_x != 0.0 || value_y - value_y != 0.0 {
+                return None;
+            }
+            count += 1.0;
+            let difference_x = value_x - mean_x;
+            mean_x += difference_x / count;
+            mean_y += (value_y - mean_y) / count;
+            co_moment += difference_x * (value_y - mean_y);
+            index += 1;
+        }
+        let result = co_moment / (count - 1.0);
+        if result - result != 0.0 {
+            return None;
+        }
+        Some(result)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

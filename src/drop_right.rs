@@ -1,5 +1,6 @@
 /// Drops the last `n` elements, preserving the rest in order.
 /// Returns an empty vector when `n` is at least the collection length.
+/// The result length is `collection.len().saturating_sub(n)`.
 ///
 /// **Time Complexity:** O(m) to clone the `m` retained elements.
 ///
@@ -33,6 +34,7 @@
 /// let result = drop_right(&letters, 10);
 /// assert_eq!(result, vec![]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn drop_right<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
@@ -41,6 +43,40 @@ where
         Vec::new()
     } else {
         collection[..collection.len() - n].to_vec()
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn drop_right<T>(collection: &[T], n: usize) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures
+            result.len() == if n < collection.len() {
+                collection.len() - n
+            } else {
+                0
+            },
+    {
+        let end = if n < collection.len() { collection.len() - n } else { 0 };
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < end
+            invariant
+                index <= end,
+                end <= collection.len(),
+                result.len() == index,
+            decreases end - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+
+        result
     }
 }
 

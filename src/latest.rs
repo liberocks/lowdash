@@ -1,3 +1,4 @@
+#[cfg(not(verus_only))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Returns the latest time, or `SystemTime::UNIX_EPOCH` for an empty slice.
@@ -18,19 +19,57 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// let latest_time = latest(&[now, later]);
 /// assert_eq!(latest_time, later);
 /// ```
-pub fn latest(times: &[SystemTime]) -> SystemTime {
+#[cfg(not(verus_only))]
+fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
     if times.is_empty() {
-        return UNIX_EPOCH;
+        return fallback;
+    }
+    let length = times.len();
+    let mut index = 1usize;
+    let mut best = times[0];
+    while index < length {
+        let current = times[index];
+        if current > best {
+            best = current;
+        }
+        index += 1;
+    }
+    best
+}
+
+#[cfg(verus_only)]
+verus! {
+    fn latest_impl<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+        if times.is_empty() { return fallback; }
+        let length = times.len();
+        let mut index = 1usize;
+        let mut best = times[0];
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == times.len(),
+            decreases length - index,
+        {
+            let current = times[index];
+            if current > best { best = current; }
+            index += 1;
+        }
+        best
     }
 
-    let mut max = times[0];
-    for &item in &times[1..] {
-        if item > max {
-            max = item;
-        }
+    pub fn latest<T: Copy + PartialOrd>(times: &[T], fallback: T) -> T {
+        latest_impl(times, fallback)
     }
-    max
 }
+
+#[cfg(not(verus_only))]
+pub fn latest(times: &[SystemTime]) -> SystemTime {
+    latest_impl(times, UNIX_EPOCH)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
 
 #[cfg(test)]
 mod tests {

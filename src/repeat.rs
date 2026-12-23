@@ -44,6 +44,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn repeat<T>(count: usize, initial: T) -> Vec<T>
 where
     T: Clone,
@@ -55,6 +56,33 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn repeat<T>(count: usize, initial: T) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures result.len() == count,
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < count
+            invariant
+                index <= count,
+                result.len() == index,
+            decreases count - index
+        {
+            result.push(initial.clone());
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

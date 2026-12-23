@@ -17,31 +17,70 @@
 /// let result = chunk_string("hello", 2);
 /// assert_eq!(result, vec!["he", "ll", "o"]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn chunk_string(str_input: &str, size: i32) -> Vec<String> {
     if size <= 0 {
         panic!("chunk_string: Size parameter must be greater than 0");
     }
 
-    if str_input.is_empty() {
-        return vec![String::from("")];
-    }
-
     let size = size as usize;
-    let mut result = Vec::with_capacity(str_input.len() / size + 1);
-    let mut chunk_start = 0;
-    let mut chunk_len = 0;
+    let mut result = Vec::new();
+    let mut current = String::new();
+    let mut current_len = 0usize;
+    let mut saw_character = false;
 
-    for (byte_index, _) in str_input.char_indices() {
-        if chunk_len == size {
-            result.push(str_input[chunk_start..byte_index].to_owned());
-            chunk_start = byte_index;
-            chunk_len = 0;
+    for character in str_input.chars() {
+        current.push(character);
+        current_len += 1;
+        if current_len == size {
+            result.push(current);
+            current = String::new();
+            current_len = 0;
         }
-        chunk_len += 1;
+        saw_character = true;
     }
 
-    result.push(str_input[chunk_start..].to_owned());
+    if current_len > 0 || !saw_character {
+        result.push(current);
+    }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn chunk_string(str_input: &str, size: i32) -> (result: Vec<String>)
+        requires size > 0,
+        ensures result.len() > 0,
+    {
+        let chunk_size = size as usize;
+        let mut result: Vec<String> = Vec::new();
+        let mut current = String::new();
+        let mut current_len = 0usize;
+        let mut saw_character = false;
+
+        for character in str_input.chars()
+            invariant
+                current_len < chunk_size,
+                saw_character ==> result.len() > 0 || current_len > 0,
+        {
+            current.push(character);
+            current_len += 1;
+            if current_len == chunk_size {
+                result.push(current);
+                current = String::new();
+                current_len = 0;
+            }
+            saw_character = true;
+        }
+
+        if current_len > 0 || !saw_character {
+            result.push(current);
+        }
+        result
+    }
 }
 
 #[cfg(test)]

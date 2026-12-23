@@ -51,6 +51,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn fill<T>(collection: &[T], initial: T) -> Vec<T>
 where
     T: Clone,
@@ -62,6 +63,33 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn fill<T>(collection: &[T], initial: T) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures result.len() == collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+            decreases collection.len() - index
+        {
+            result.push(initial.clone());
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

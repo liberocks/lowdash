@@ -22,6 +22,7 @@ use std::thread;
 /// });
 /// assert_eq!(result, vec![10, 21, 32]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn parallel_map<T, R, F>(collection: &[T], workers: NonZeroUsize, iteratee: F) -> Vec<R>
 where
     T: Sync,
@@ -82,6 +83,58 @@ where
         result.extend(partial);
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn parallel_map<T, R, F>(
+        collection: &[T],
+        _workers: NonZeroUsize,
+        iteratee: F,
+    ) -> (result: Vec<R>)
+    where
+        T: Sync,
+        R: Send,
+        F: Fn(&T, usize) -> R + Sync,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+        ensures
+            result.len() == collection.len(),
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_ensures(
+                    iteratee,
+                    (&collection[i], i as usize),
+                    #[trigger] result[i],
+                ),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<R> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+                forall|i: int| 0 <= i < index
+                    ==> call_ensures(
+                        iteratee,
+                        (&collection[i], i as usize),
+                        #[trigger] result[i],
+                    ),
+            decreases collection.len() - index,
+        {
+            let output = iteratee(&collection[index], index);
+            result.push(output);
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

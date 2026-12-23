@@ -13,6 +13,7 @@
 ///
 /// assert_eq!(trim_start(&[0, 1, 2, 0, 3], &[0, 1]), &[2, 0, 3][..]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn trim_start<'a, T>(collection: &'a [T], cutset: &[T]) -> &'a [T]
 where
     T: PartialEq,
@@ -23,6 +24,41 @@ where
         .unwrap_or(collection.len());
 
     &collection[start..]
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn trim_start<'a, T: PartialEq>(collection: &'a [T], cutset: &[T]) -> (result: &'a [T])
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut start = 0usize;
+        while start < length
+            invariant start <= length, length == collection.len(),
+            decreases length - start
+        {
+            let mut cut_index = 0usize;
+            let mut matches = false;
+            while cut_index < cutset.len()
+                invariant cut_index <= cutset.len(), start < length, start < collection.len(),
+                decreases cutset.len() - cut_index
+            {
+                if collection[start] == cutset[cut_index] {
+                    matches = true;
+                    break;
+                }
+                cut_index += 1;
+            }
+            if !matches {
+                break;
+            }
+            start += 1;
+        }
+        &collection[start..]
+    }
 }
 
 #[cfg(test)]

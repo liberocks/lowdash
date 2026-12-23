@@ -46,6 +46,7 @@
 /// let result = find_key(&map, "Manager");
 /// assert_eq!(result, Some(&Person { name: "Bob".to_string(), age: 30 }));
 /// ```
+#[cfg(not(verus_only))]
 pub fn find_key<K, V>(object: &std::collections::HashMap<K, V>, value: V) -> Option<&K>
 where
     K: std::cmp::Eq + std::hash::Hash,
@@ -59,6 +60,29 @@ where
     None
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn find_key<K, V>(object: &std::collections::HashMap<K, V>, value: V) -> Option<&K>
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+        V: std::cmp::PartialEq,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(object),
+    {
+        for (key, item_value) in object.iter() {
+            if *item_value == value {
+                return Some(key);
+            }
+        }
+        None
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

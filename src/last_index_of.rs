@@ -31,13 +31,48 @@
 /// let index = last_index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
+#[cfg(not(verus_only))]
 pub fn last_index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
-    for (i, item) in collection.iter().enumerate().rev() {
-        if *item == element {
-            return i as isize;
+    let mut offset = 0usize;
+
+    while offset < collection.len() {
+        let index = collection.len() - offset - 1;
+        if collection[index] == element && index <= isize::MAX as usize {
+            return index as isize;
         }
+        offset += 1;
     }
+
     -1
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn last_index_of<T: PartialEq>(collection: &[T], element: T) -> (result: isize)
+        ensures
+            result == -1 || (
+                result >= 0
+                && (result as u128) < (collection.len() as u128)
+            ),
+    {
+        let mut offset = 0usize;
+
+        while offset < collection.len()
+            invariant offset <= collection.len(),
+            decreases collection.len() - offset
+        {
+            let index = collection.len() - offset - 1;
+            if collection[index] == element && index <= isize::MAX as usize {
+                return index as isize;
+            }
+            offset += 1;
+        }
+
+        -1
+    }
 }
 
 #[cfg(test)]

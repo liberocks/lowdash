@@ -12,10 +12,30 @@
 /// let result = standard_deviation(&[1.0, 2.0, 3.0]);
 /// assert!((result.unwrap() - 1.0).abs() < 1e-12);
 /// ```
+#[cfg(not(verus_only))]
 pub fn standard_deviation(values: &[f64]) -> Option<f64> {
-    crate::sample_variance::sample_variance(values).map(f64::sqrt)
+    let variance = crate::sample_variance::sample_variance(values)?;
+    if !variance.is_finite() || variance < 0.0 {
+        return None;
+    }
+    Some(crate::common::sqrt_nonnegative(variance))
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn standard_deviation(values: &[f64]) -> Option<f64> {
+        match crate::sample_variance::sample_variance(values) {
+            Some(variance) if variance - variance == 0.0 && variance >= 0.0 => {
+                Some(crate::common::sqrt_nonnegative(variance))
+            }
+            Some(_) => None,
+            None => None,
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

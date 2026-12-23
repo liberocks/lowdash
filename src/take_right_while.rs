@@ -23,6 +23,7 @@
 ///
 /// assert_eq!(result, vec![3, 4, 5]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn take_right_while<T, F>(collection: &[T], mut predicate: F) -> Vec<T>
 where
     T: Clone,
@@ -34,6 +35,50 @@ where
     }
 
     collection[start..].to_vec()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn take_right_while<T, F>(collection: &[T], mut predicate: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        F: FnMut(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+    {
+        let mut start = collection.len();
+        while start > 0
+            invariant
+                start <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases start
+        {
+            if !predicate(&collection[start - 1]) {
+                break;
+            }
+            start -= 1;
+        }
+
+        let mut index = start;
+        let mut result: Vec<T> = Vec::new();
+        while index < collection.len()
+            invariant
+                start <= index,
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases collection.len() - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]

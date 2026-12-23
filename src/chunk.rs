@@ -64,6 +64,7 @@
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn chunk<T>(collection: &[T], size: usize) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -72,22 +73,71 @@ where
         panic!("Chunk size must be greater than 0");
     }
 
-    let chunk_count = collection.len() / size + usize::from(collection.len() % size != 0);
-    let mut result: Vec<Vec<T>> = Vec::with_capacity(chunk_count);
-    let mut start = 0;
+    let mut result: Vec<Vec<T>> = Vec::new();
+    let mut start = 0usize;
 
     while start < collection.len() {
-        let end = if start + size > collection.len() {
-            collection.len()
-        } else {
-            start + size
-        };
-        let chunk = collection[start..end].to_vec();
-        result.push(chunk);
-        start += size;
+        let chunk_size = size.min(collection.len() - start);
+        let end = start + chunk_size;
+        result.push(collection[start..end].to_vec());
+        start = end;
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn chunk<T: Clone>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
+        requires size > 0,
+        ensures result.len() <= collection.len(),
+    {
+        let mut result: Vec<Vec<T>> = Vec::new();
+        let mut start = 0usize;
+
+        while start < collection.len()
+            invariant
+                start <= collection.len(),
+                result.len() <= start,
+            decreases collection.len() - start
+        {
+            let remaining = collection.len() - start;
+            assert(remaining > 0);
+            let chunk_size = if size == 0 {
+                remaining
+            } else if size < remaining {
+                size
+            } else {
+                remaining
+            };
+            assert(chunk_size > 0);
+            assert(start + chunk_size <= collection.len());
+
+            let mut chunk: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+
+            while offset < chunk_size
+                invariant
+                    offset <= chunk_size,
+                    chunk.len() == offset,
+                    start + chunk_size <= collection.len(),
+                    start + offset <= collection.len(),
+                decreases chunk_size - offset
+            {
+                chunk.push(collection[start + offset].clone());
+                offset += 1;
+            }
+
+            let end = start + chunk_size;
+            result.push(chunk);
+            start = end;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

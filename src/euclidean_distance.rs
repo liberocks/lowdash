@@ -19,26 +19,30 @@
 /// assert_eq!(euclidean_distance(&[0.0, 0.0], &[3.0, 4.0]), Some(5.0));
 /// assert_eq!(euclidean_distance(&[], &[]), Some(0.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn euclidean_distance(p: &[f64], q: &[f64]) -> Option<f64> {
     if p.len() != q.len() {
         return None;
+    }
+    if p.is_empty() {
+        return Some(0.0);
     }
 
     let mut scale = 0.0_f64;
     let mut scaled_sum = 0.0_f64;
     for (&left, &right) in p.iter().zip(q) {
-        if !left.is_finite() || !right.is_finite() {
+        if left - left != 0.0 || right - right != 0.0 {
             return None;
         }
 
         let left_magnitude = left.abs();
         let right_magnitude = right.abs();
-        let difference = if left.is_sign_positive() == right.is_sign_positive() {
+        let difference = if (left < 0.0) == (right < 0.0) {
             (left_magnitude - right_magnitude).abs()
         } else {
             left_magnitude + right_magnitude
         };
-        if !difference.is_finite() {
+        if difference - difference != 0.0 {
             return None;
         }
 
@@ -56,8 +60,76 @@ pub fn euclidean_distance(p: &[f64], q: &[f64]) -> Option<f64> {
         }
     }
 
-    let distance = scale * scaled_sum.sqrt();
-    distance.is_finite().then_some(distance)
+    let distance = scale * crate::common::sqrt_nonnegative(scaled_sum);
+    if distance - distance != 0.0 {
+        None
+    } else {
+        Some(distance)
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn euclidean_distance(p: &[f64], q: &[f64]) -> (result: Option<f64>)
+        ensures
+            p.len() != q.len() ==> result.is_none(),
+    {
+        if p.len() != q.len() {
+            return None;
+        }
+        if p.is_empty() {
+            return Some(0.0);
+        }
+
+        let mut scale = 0.0_f64;
+        let mut scaled_sum = 0.0_f64;
+        let mut index = 0usize;
+        while index < p.len()
+            invariant
+                index <= p.len(),
+                p.len() == q.len(),
+            decreases p.len() - index,
+        {
+            let left = p[index];
+            let right = q[index];
+            if left - left != 0.0 || right - right != 0.0 {
+                return None;
+            }
+            let left_magnitude = if left < 0.0 { 0.0 - left } else { left };
+            let right_magnitude = if right < 0.0 { 0.0 - right } else { right };
+            let difference = if (left < 0.0) == (right < 0.0) {
+                let difference = left_magnitude - right_magnitude;
+                if difference < 0.0 { 0.0 - difference } else { difference }
+            } else {
+                left_magnitude + right_magnitude
+            };
+            if difference - difference != 0.0 {
+                return None;
+            }
+
+            if difference != 0.0 {
+                if difference > scale {
+                    let ratio = scale / difference;
+                    scaled_sum = 1.0 + scaled_sum * ratio * ratio;
+                    scale = difference;
+                } else {
+                    let ratio = difference / scale;
+                    scaled_sum += ratio * ratio;
+                }
+            }
+            index += 1;
+        }
+
+        let distance = scale * crate::common::sqrt_nonnegative(scaled_sum);
+        if distance - distance != 0.0 {
+            None
+        } else {
+            Some(distance)
+        }
+    }
 }
 
 #[cfg(test)]

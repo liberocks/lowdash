@@ -43,12 +43,12 @@
 /// }, String::new());
 /// assert_eq!(all_names, "Carol Bob Alice");
 /// ```
+#[cfg(not(verus_only))]
 pub fn reduce_right<T, R, F>(collection: &[T], accumulator: F, initial: R) -> R
 where
     F: Fn(R, &T, usize) -> R,
 {
     let mut acc = initial;
-    // Iterate over indices in reverse order
     for i in (0..collection.len()).rev() {
         let item = &collection[i];
         acc = accumulator(acc, item, i);
@@ -56,6 +56,46 @@ where
     acc
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn reduce_right<T, R, F>(
+        collection: &[T],
+        accumulator: F,
+        initial: R,
+    ) -> (result: R)
+    where
+        F: Fn(R, &T, usize) -> R,
+        requires
+            forall|acc: R, i: int|
+                0 <= i && i < collection.len()
+                    ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
+    {
+        let mut acc = initial;
+        let mut index = collection.len();
+        while index > 0
+            invariant
+                index <= collection.len(),
+                forall|acc: R, i: int|
+                    0 <= i && i < collection.len()
+                        ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
+            decreases index,
+        {
+            let item_index = index - 1;
+            proof {
+                assert(call_requires(
+                    accumulator,
+                    (acc, &collection[item_index as int], item_index as usize),
+                ));
+            }
+            acc = accumulator(acc, &collection[item_index], item_index);
+            index = item_index;
+        }
+        acc
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

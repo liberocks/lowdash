@@ -31,6 +31,112 @@ impl Hash for Float {
     }
 }
 
+#[cfg(not(verus_only))]
+pub(crate) fn ascii_uppercase(c: char) -> char {
+    match c {
+        'a' => 'A',
+        'b' => 'B',
+        'c' => 'C',
+        'd' => 'D',
+        'e' => 'E',
+        'f' => 'F',
+        'g' => 'G',
+        'h' => 'H',
+        'i' => 'I',
+        'j' => 'J',
+        'k' => 'K',
+        'l' => 'L',
+        'm' => 'M',
+        'n' => 'N',
+        'o' => 'O',
+        'p' => 'P',
+        'q' => 'Q',
+        'r' => 'R',
+        's' => 'S',
+        't' => 'T',
+        'u' => 'U',
+        'v' => 'V',
+        'w' => 'W',
+        'x' => 'X',
+        'y' => 'Y',
+        'z' => 'Z',
+        other => other,
+    }
+}
+
+#[cfg(not(verus_only))]
+pub(crate) fn ascii_lowercase(c: char) -> char {
+    match c {
+        'A' => 'a',
+        'B' => 'b',
+        'C' => 'c',
+        'D' => 'd',
+        'E' => 'e',
+        'F' => 'f',
+        'G' => 'g',
+        'H' => 'h',
+        'I' => 'i',
+        'J' => 'j',
+        'K' => 'k',
+        'L' => 'l',
+        'M' => 'm',
+        'N' => 'n',
+        'O' => 'o',
+        'P' => 'p',
+        'Q' => 'q',
+        'R' => 'r',
+        'S' => 's',
+        'T' => 't',
+        'U' => 'u',
+        'V' => 'v',
+        'W' => 'w',
+        'X' => 'x',
+        'Y' => 'y',
+        'Z' => 'z',
+        other => other,
+    }
+}
+
+#[cfg(not(verus_only))]
+pub(crate) fn sqrt_nonnegative(value: f64) -> f64 {
+    if value == 0.0 {
+        return 0.0;
+    }
+    if value < 0.0 || value - value != 0.0 {
+        return 0.0;
+    }
+
+    let mut scaled = value;
+    let mut factor = 1.0;
+    let mut scale_up_steps = 0usize;
+    while scaled < 1.0 && scale_up_steps < 600 {
+        scaled *= 4.0;
+        factor *= 0.5;
+        scale_up_steps += 1;
+    }
+    if scaled < 1.0 {
+        return 0.0;
+    }
+
+    let mut scale_down_steps = 0usize;
+    while scaled >= 4.0 && scale_down_steps < 600 {
+        scaled /= 4.0;
+        factor *= 2.0;
+        scale_down_steps += 1;
+    }
+    if scaled >= 4.0 {
+        return 0.0;
+    }
+
+    let mut root = 1.5;
+    let mut iteration = 0usize;
+    while iteration < 8 {
+        root = (root + scaled / root) / 2.0;
+        iteration += 1;
+    }
+    root * factor
+}
+
 /// Returns `true` if every item is an `f32` or `f64`.
 ///
 /// # Arguments
@@ -39,6 +145,7 @@ impl Hash for Float {
 /// # Returns
 /// * `bool` - `true` for an empty collection or when every item has one of those types.
 #[allow(dead_code)]
+#[cfg(not(verus_only))]
 pub fn is_collection_float(collection: &[Box<dyn std::any::Any>]) -> bool {
     collection.iter().all(|item| {
         let type_id = item.type_id();
@@ -52,8 +159,107 @@ pub fn is_collection_float(collection: &[Box<dyn std::any::Any>]) -> bool {
 ///
 /// * `bool` - Whether `T` is a floating-point type.
 #[allow(dead_code)]
+#[cfg(not(verus_only))]
 pub fn is_floats<T: 'static>() -> bool {
     TypeId::of::<T>() == TypeId::of::<f32>() || TypeId::of::<T>() == TypeId::of::<f64>()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn ascii_uppercase_spec(c: char) -> char {
+        match c {
+            'a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D', 'e' => 'E', 'f' => 'F',
+            'g' => 'G', 'h' => 'H', 'i' => 'I', 'j' => 'J', 'k' => 'K', 'l' => 'L',
+            'm' => 'M', 'n' => 'N', 'o' => 'O', 'p' => 'P', 'q' => 'Q', 'r' => 'R',
+            's' => 'S', 't' => 'T', 'u' => 'U', 'v' => 'V', 'w' => 'W', 'x' => 'X',
+            'y' => 'Y', 'z' => 'Z', other => other,
+        }
+    }
+
+    pub open spec fn ascii_lowercase_spec(c: char) -> char {
+        match c {
+            'A' => 'a', 'B' => 'b', 'C' => 'c', 'D' => 'd', 'E' => 'e', 'F' => 'f',
+            'G' => 'g', 'H' => 'h', 'I' => 'i', 'J' => 'j', 'K' => 'k', 'L' => 'l',
+            'M' => 'm', 'N' => 'n', 'O' => 'o', 'P' => 'p', 'Q' => 'q', 'R' => 'r',
+            'S' => 's', 'T' => 't', 'U' => 'u', 'V' => 'v', 'W' => 'w', 'X' => 'x',
+            'Y' => 'y', 'Z' => 'z', other => other,
+        }
+    }
+
+    pub(crate) fn ascii_uppercase(c: char) -> (result: char)
+        ensures result == ascii_uppercase_spec(c),
+    {
+        match c {
+            'a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D', 'e' => 'E', 'f' => 'F',
+            'g' => 'G', 'h' => 'H', 'i' => 'I', 'j' => 'J', 'k' => 'K', 'l' => 'L',
+            'm' => 'M', 'n' => 'N', 'o' => 'O', 'p' => 'P', 'q' => 'Q', 'r' => 'R',
+            's' => 'S', 't' => 'T', 'u' => 'U', 'v' => 'V', 'w' => 'W', 'x' => 'X',
+            'y' => 'Y', 'z' => 'Z', other => other,
+        }
+    }
+
+    pub(crate) fn ascii_lowercase(c: char) -> (result: char)
+        ensures result == ascii_lowercase_spec(c),
+    {
+        match c {
+            'A' => 'a', 'B' => 'b', 'C' => 'c', 'D' => 'd', 'E' => 'e', 'F' => 'f',
+            'G' => 'g', 'H' => 'h', 'I' => 'i', 'J' => 'j', 'K' => 'k', 'L' => 'l',
+            'M' => 'm', 'N' => 'n', 'O' => 'o', 'P' => 'p', 'Q' => 'q', 'R' => 'r',
+            'S' => 's', 'T' => 't', 'U' => 'u', 'V' => 'v', 'W' => 'w', 'X' => 'x',
+            'Y' => 'y', 'Z' => 'z', other => other,
+        }
+    }
+
+    pub(crate) fn sqrt_nonnegative(value: f64) -> f64 {
+        if value == 0.0 {
+            return 0.0;
+        }
+        if value < 0.0 || value - value != 0.0 {
+            return 0.0;
+        }
+
+        let mut scaled = value;
+        let mut factor = 1.0;
+        let mut scale_up_steps = 0usize;
+        while scaled < 1.0 && scale_up_steps < 600
+            invariant scale_up_steps <= 600,
+            decreases 600 - scale_up_steps,
+        {
+            scaled *= 4.0;
+            factor *= 0.5;
+            scale_up_steps += 1;
+        }
+        if scaled < 1.0 {
+            return 0.0;
+        }
+
+        let mut scale_down_steps = 0usize;
+        while scaled >= 4.0 && scale_down_steps < 600
+            invariant scale_down_steps <= 600,
+            decreases 600 - scale_down_steps,
+        {
+            scaled /= 4.0;
+            factor *= 2.0;
+            scale_down_steps += 1;
+        }
+        if scaled >= 4.0 {
+            return 0.0;
+        }
+
+        let mut root = 1.5;
+        let mut iteration = 0usize;
+        while iteration < 8
+            invariant iteration <= 8,
+            decreases 8 - iteration,
+        {
+            root = (root + scaled / root) / 2.0;
+            iteration += 1;
+        }
+        root * factor
+    }
 }
 
 /// Returns a pseudo-random index below `maximum`.
@@ -139,6 +345,7 @@ pub fn random_usize_with_seed(n: usize, seed: u64) -> usize {
 ///
 /// * `usize` - The smallest integer greater than or equal to `log2(n)`.
 #[allow(dead_code)]
+#[cfg(not(verus_only))]
 pub fn ceil_log2(n: usize) -> usize {
     if n <= 1 {
         return 1;
@@ -146,10 +353,36 @@ pub fn ceil_log2(n: usize) -> usize {
     let mut bits = 0;
     let mut value = n - 1;
     while value > 0 {
-        value >>= 1;
+        value /= 2;
         bits += 1;
     }
     bits
+}
+
+#[cfg(verus_only)]
+verus! {
+    pub fn ceil_log2(n: usize) -> (result: usize)
+        ensures
+            n <= 1 ==> result == 1,
+            n > 1 ==> result > 0,
+    {
+        if n <= 1 {
+            return 1;
+        }
+        let mut bits = 0usize;
+        let mut value = n - 1;
+        while value > 0
+            invariant
+                n > 1,
+                bits as nat + value as nat <= n as nat - 1nat,
+                bits > 0 || value > 0,
+            decreases value,
+        {
+            value /= 2;
+            bits += 1;
+        }
+        bits
+    }
 }
 
 /// Generates a pseudo-random `u64` from process, thread, time, and counter data.
@@ -246,41 +479,60 @@ mod tests {
     fn test_is_collection_float_with_float() {
         let collection: Vec<Box<dyn std::any::Any>> =
             vec![Box::new(1.0f64), Box::new(2.0f64), Box::new(3.0f64)];
-        let result = is_collection_float(&collection);
-        assert!(result);
+        assert!(is_collection_float(&collection));
     }
 
     #[test]
     fn test_is_collection_float_with_integer() {
         let collection: Vec<Box<dyn std::any::Any>> = vec![Box::new(1), Box::new(2), Box::new(3)];
-        let result = is_collection_float(&collection);
-        assert!(!result);
+        assert!(!is_collection_float(&collection));
     }
 
     #[test]
     fn test_is_collection_float_with_mixed_types() {
         let collection: Vec<Box<dyn std::any::Any>> =
             vec![Box::new(1.0f64), Box::new(2), Box::new(3.0f64)];
-        let result = is_collection_float(&collection);
-        assert!(!result);
+        assert!(!is_collection_float(&collection));
     }
 
     #[test]
     fn test_is_floats_with_f32() {
-        let result = is_floats::<f32>();
-        assert!(result);
+        assert!(is_floats::<f32>());
     }
 
     #[test]
     fn test_is_floats_with_f64() {
-        let result = is_floats::<f64>();
-        assert!(result);
+        assert!(is_floats::<f64>());
     }
 
     #[test]
     fn test_is_floats_with_other_type() {
-        let result = is_floats::<i32>();
-        assert!(!result);
+        assert!(!is_floats::<i32>());
+    }
+
+    #[test]
+    fn sqrt_nonnegative_is_accurate_across_f64_scales() {
+        let values = [
+            0.0,
+            f64::from_bits(1),
+            f64::MIN_POSITIVE,
+            0.25,
+            1.0,
+            2.0,
+            3.999_999_999_999_999,
+            4.0,
+            1.0e200,
+            f64::MAX,
+        ];
+
+        for value in values {
+            let actual = sqrt_nonnegative(value);
+            let expected = value.sqrt();
+            assert!(
+                (actual - expected).abs() <= expected * 1.0e-14,
+                "sqrt_nonnegative({value}) returned {actual}, expected {expected}"
+            );
+        }
     }
 
     #[test]

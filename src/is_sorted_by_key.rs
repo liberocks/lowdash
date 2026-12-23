@@ -80,6 +80,7 @@ use std::cmp::Ordering;
 /// let result = is_sorted_by_key(&floats, |item| item.0);
 /// assert_eq!(result, true);
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_sorted_by_key<T, K, F>(collection: &[T], iteratee: F) -> bool
 where
     F: Fn(&T) -> K,
@@ -100,6 +101,47 @@ where
     }
 
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_sorted_by_key<T, K, F>(collection: &[T], iteratee: F) -> bool
+    where
+        F: Fn(&T) -> K,
+        K: PartialOrd,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+    {
+        if collection.len() < 2 {
+            return true;
+        }
+
+        let length = collection.len();
+        let mut previous_key = iteratee(&collection[0]);
+        let mut index = 1usize;
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            let next_key = iteratee(&collection[index]);
+            match previous_key.partial_cmp(&next_key) {
+                Some(Ordering::Greater) | None => return false,
+                Some(Ordering::Less) | Some(Ordering::Equal) => {},
+            }
+            previous_key = next_key;
+            index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]

@@ -14,6 +14,7 @@
 /// let records = [(1, "first"), (2, "second"), (1, "duplicate")];
 /// assert!(!is_uniq_by(&records, |record| record.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_uniq_by<T, U, F>(collection: &[T], iteratee: F) -> bool
 where
     U: PartialEq,
@@ -30,6 +31,53 @@ where
     }
 
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_uniq_by<T, U, F>(collection: &[T], iteratee: F) -> bool
+    where
+        U: PartialEq,
+        F: Fn(&T) -> U,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i],)),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut seen: Vec<U> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                seen.len() == index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i],)),
+            decreases length - index
+        {
+            let key = iteratee(&collection[index]);
+            let mut seen_index = 0usize;
+            while seen_index < seen.len()
+                invariant
+                    seen_index <= seen.len(),
+                    seen.len() == index,
+                    index <= length,
+                    length == collection.len(),
+                decreases seen.len() - seen_index
+            {
+                if seen[seen_index] == key {
+                    return false;
+                }
+                seen_index += 1;
+            }
+            seen.push(key);
+            index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]

@@ -29,13 +29,46 @@
 /// let index = index_of(&collection, 6);
 /// assert_eq!(index, -1);
 /// ```
+#[cfg(not(verus_only))]
 pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> isize {
-    for (i, item) in collection.iter().enumerate() {
-        if *item == element {
-            return i as isize;
+    let mut index = 0usize;
+
+    while index < collection.len() {
+        if collection[index] == element && index <= isize::MAX as usize {
+            return index as isize;
         }
+        index += 1;
     }
+
     -1
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn index_of<T: PartialEq>(collection: &[T], element: T) -> (result: isize)
+        ensures
+            result == -1 || (
+                result >= 0
+                && (result as u128) < (collection.len() as u128)
+            ),
+    {
+        let mut index = 0usize;
+
+        while index < collection.len()
+            invariant index <= collection.len(),
+            decreases collection.len() - index
+        {
+            if collection[index] == element && index <= isize::MAX as usize {
+                return index as isize;
+            }
+            index += 1;
+        }
+
+        -1
+    }
 }
 
 #[cfg(test)]

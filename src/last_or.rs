@@ -21,6 +21,7 @@ use crate::last::last;
 /// let last_num = last_or(&empty, 10);
 /// assert_eq!(last_num, 10);
 /// ```
+#[cfg(not(verus_only))]
 pub fn last_or<T>(collection: &[T], fallback: T) -> T
 where
     T: Clone + Default,
@@ -30,6 +31,20 @@ where
         item
     } else {
         fallback
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn last_or<T: Clone + Default>(collection: &[T], fallback: T) -> T {
+        if collection.len() == 0 {
+            fallback
+        } else {
+            collection[collection.len() - 1].clone()
+        }
     }
 }
 

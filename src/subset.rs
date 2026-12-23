@@ -26,25 +26,85 @@
 /// let result = subset(&numbers, 1, 3);
 /// assert_eq!(result, vec![2, 3, 4]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn subset<T>(collection: &[T], offset: isize, length: usize) -> Vec<T>
 where
     T: Clone,
 {
-    let size = collection.len() as isize;
+    let start = if offset < 0 {
+        let distance = (-(offset + 1)) as usize + 1;
+        if distance > collection.len() {
+            0
+        } else {
+            collection.len() - distance
+        }
+    } else {
+        let positive_offset = offset as usize;
+        if positive_offset > collection.len() {
+            collection.len()
+        } else {
+            positive_offset
+        }
+    };
+    let end = if length > collection.len() - start {
+        collection.len()
+    } else {
+        start + length
+    };
 
-    let mut start = if offset < 0 { size + offset } else { offset };
+    collection[start..end].to_vec()
+}
 
-    if start < 0 {
-        start = 0;
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn subset<T>(collection: &[T], offset: isize, length: usize) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures
+            result.len() <= collection.len(),
+    {
+        let start = if offset < 0 {
+            let distance = (-(offset + 1)) as usize + 1;
+            if distance > collection.len() {
+                0
+            } else {
+                collection.len() - distance
+            }
+        } else {
+            let positive_offset = offset as usize;
+            if positive_offset > collection.len() {
+                collection.len()
+            } else {
+                positive_offset
+            }
+        };
+        assert(start <= collection.len());
+
+        let end = if length > collection.len() - start {
+            collection.len()
+        } else {
+            start + length
+        };
+        assert(start <= end && end <= collection.len());
+
+        let mut index = start;
+        let mut result: Vec<T> = Vec::new();
+        while index < end
+            invariant
+                start <= index,
+                index <= end,
+                end <= collection.len(),
+                result.len() == index - start,
+            decreases end - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+        result
     }
-
-    if start as usize > collection.len() {
-        return Vec::new();
-    }
-
-    let end = ((start + length as isize) as usize).min(collection.len());
-
-    collection[start as usize..end].to_vec()
 }
 
 #[cfg(test)]

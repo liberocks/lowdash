@@ -13,6 +13,7 @@
 /// assert!(is_uniq(&[1, 2, 3]));
 /// assert!(!is_uniq(&[1, 2, 1]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_uniq<T>(collection: &[T]) -> bool
 where
     T: PartialEq,
@@ -24,6 +25,40 @@ where
     }
 
     true
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_uniq<T: PartialEq>(collection: &[T]) -> bool {
+        let length = collection.len();
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+            decreases length - index
+        {
+            let mut earlier = 0usize;
+            while earlier < index
+                invariant
+                    earlier <= index,
+                    index < length,
+                    index <= length,
+                    length == collection.len(),
+                decreases index - earlier
+            {
+                if collection[earlier] == collection[index] {
+                    return false;
+                }
+                earlier += 1;
+            }
+            index += 1;
+        }
+        true
+    }
 }
 
 #[cfg(test)]

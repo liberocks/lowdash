@@ -25,6 +25,7 @@
 /// let s = String::from("Hello\x00World!");
 /// assert_eq!(substring(&s, 0, 10), "HelloWorld");
 /// ```
+#[cfg(not(verus_only))]
 pub fn substring(str_input: &str, offset: i32, length: u32) -> String {
     if length == 0 {
         return String::new();
@@ -64,6 +65,81 @@ fn negative_offset_start(str_input: &str, from_end: usize) -> usize {
             .nth(from_end - 1)
             .map(|(index, _)| index)
             .unwrap_or(0)
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn negative_character_offset_start(str_input: &str, from_end: usize) -> (result: usize)
+        ensures result <= str_input@.len(),
+    {
+        let mut character_count = 0usize;
+        for _character in iter: str_input.chars()
+            invariant
+                iter.seq() == str_input@,
+                character_count == iter.index(),
+        {
+            character_count += 1;
+        }
+
+        if from_end >= character_count {
+            0
+        } else {
+            character_count - from_end
+        }
+    }
+
+    pub fn substring(str_input: &str, offset: i32, length: u32) -> (result: String)
+        ensures result@.len() <= length as nat,
+    {
+        let mut characters: Vec<char> = Vec::new();
+        for character in iter: str_input.chars()
+            invariant
+                iter.seq() == str_input@,
+                characters@ == iter.seq().take(iter.index()),
+        {
+            characters.push(character);
+        }
+
+        if length == 0 {
+            return String::new();
+        }
+
+        let character_count = characters.len();
+        let start = if offset < 0 {
+            negative_character_offset_start(str_input, (0i64 - offset as i64) as usize)
+        } else {
+            offset as usize
+        };
+        if offset >= 0 && start >= character_count {
+            return String::new();
+        }
+
+        let mut result = String::new();
+        let mut index = start;
+        let mut selected = 0usize;
+        while index < character_count && selected < length as usize
+            invariant
+                character_count == characters.len(),
+                start <= character_count,
+                index <= character_count,
+                selected <= length as usize,
+                result@.len() == selected as nat,
+            decreases character_count - index,
+        {
+            let character = characters[index];
+            if character != '\0' {
+                result.push(character);
+                selected += 1;
+            }
+            index += 1;
+        }
+
+        assert(result@.len() <= length as nat);
+        result
     }
 }
 

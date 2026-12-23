@@ -14,6 +14,7 @@
 /// let collections = vec![vec![11, 12, 13], vec![2, 4], vec![22, 24]];
 /// assert_eq!(intersection_by(&collections, |number| *number % 10), vec![12]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn intersection_by<T, K, F, Slice>(collections: &[Slice], iteratee: F) -> Vec<T>
 where
     T: Clone,
@@ -57,6 +58,141 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn intersection_by<T, K, F>(collections: &[&[T]], iteratee: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        K: PartialEq,
+        F: Fn(&T) -> K,
+        requires
+            forall|collection_index: int, item_index: int|
+                0 <= collection_index < collections.len()
+                    && 0 <= item_index < collections[collection_index].len()
+                    ==> #[trigger] call_requires(
+                        iteratee,
+                        (&collections[collection_index][item_index],),
+                    ),
+        ensures
+            result.len()
+                <= if collections.len() == 0 {
+                    0
+                } else {
+                    collections[0].len()
+                },
+    {
+        let mut first_collection_index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        let mut seen_keys: Vec<K> = Vec::new();
+
+        while first_collection_index == 0 && first_collection_index < collections.len()
+            invariant
+                first_collection_index <= 1,
+                first_collection_index <= collections.len(),
+                first_collection_index == 0 ==> result.len() == 0,
+                first_collection_index == 1 ==> result.len() <= collections[0].len(),
+                forall|ci: int, ii: int|
+                    0 <= ci < collections.len()
+                        && 0 <= ii < collections[ci].len()
+                        ==> #[trigger] call_requires(iteratee, (&collections[ci][ii],)),
+            decreases 1 - first_collection_index,
+        {
+            let mut item_index = 0usize;
+            while item_index < collections[first_collection_index].len()
+                invariant
+                    first_collection_index == 0,
+                    first_collection_index < collections.len(),
+                    item_index as int <= collections[first_collection_index as int].len(),
+                    result.len() <= item_index,
+                    forall|ci: int, ii: int|
+                        0 <= ci < collections.len()
+                            && 0 <= ii < collections[ci].len()
+                            ==> #[trigger] call_requires(iteratee, (&collections[ci][ii],)),
+                decreases collections[first_collection_index as int].len()
+                    - item_index as int,
+            {
+                let item = &collections[first_collection_index][item_index];
+                assert(call_requires(iteratee, (item,)));
+                let key = iteratee(item);
+                let mut seen_index = 0usize;
+                let mut already_seen = false;
+                while seen_index < seen_keys.len() && !already_seen
+                    invariant
+                        seen_index <= seen_keys.len(),
+                        (item_index as int) < collections[first_collection_index as int].len(),
+                    decreases seen_keys.len() - seen_index,
+                {
+                    if seen_keys[seen_index] == key {
+                        already_seen = true;
+                    }
+                    seen_index += 1;
+                }
+
+                if !already_seen {
+                    let mut collection_index = 1usize;
+                    let mut present_in_all = true;
+                    while collection_index < collections.len() && present_in_all
+                        invariant
+                            first_collection_index == 0,
+                            first_collection_index < collections.len(),
+                            (item_index as int) < collections[0].len(),
+                            collection_index <= collections.len(),
+                            result.len() <= item_index,
+                            forall|ci: int, ii: int|
+                                0 <= ci < collections.len()
+                                    && 0 <= ii < collections[ci].len()
+                                    ==> #[trigger] call_requires(iteratee, (&collections[ci][ii],)),
+                        decreases collections.len() - collection_index,
+                    {
+                        let mut candidate_index = 0usize;
+                        let mut found = false;
+                        while candidate_index < collections[collection_index].len() && !found
+                            invariant
+                                collection_index < collections.len(),
+                                candidate_index as int
+                                    <= collections[collection_index as int].len(),
+                                (item_index as int) < collections[0].len(),
+                                forall|ci: int, ii: int|
+                                    0 <= ci < collections.len()
+                                        && 0 <= ii < collections[ci].len()
+                                        ==> #[trigger] call_requires(
+                                            iteratee,
+                                            (&collections[ci][ii],),
+                                        ),
+                            decreases collections[collection_index as int].len()
+                                - candidate_index as int,
+                        {
+                            let candidate = &collections[collection_index][candidate_index];
+                            assert(call_requires(iteratee, (candidate,)));
+                            let candidate_key = iteratee(candidate);
+                            if candidate_key == key {
+                                found = true;
+                            }
+                            candidate_index += 1;
+                        }
+                        if !found {
+                            present_in_all = false;
+                        }
+                        collection_index += 1;
+                    }
+
+                    seen_keys.push(key);
+                    if present_in_all {
+                        result.push(item.clone());
+                    }
+                }
+                item_index += 1;
+            }
+            first_collection_index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

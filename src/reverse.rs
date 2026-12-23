@@ -47,11 +47,44 @@
 ///     Person { name: "Alice".to_string(), age: 25 },
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn reverse<T>(collection: &[T]) -> Vec<T>
 where
     T: Clone,
 {
     collection.iter().rev().cloned().collect()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn reverse<T>(collection: &[T]) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures result.len() == collection.len(),
+    {
+        let length = collection.len();
+        let mut offset = 0usize;
+        let mut result: Vec<T> = Vec::new();
+
+        while offset < length
+            invariant
+                offset <= length,
+                length == collection.len(),
+                result.len() == offset,
+            decreases length - offset
+        {
+            assert(length - offset > 0);
+            let index = length - offset - 1;
+            assert(index < collection.len());
+            result.push(collection[index].clone());
+            offset += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

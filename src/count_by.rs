@@ -47,6 +47,7 @@
 /// let count_adults = count_by(&people, |p| p.age >= 30);
 /// assert_eq!(count_adults, 3);
 /// ```
+#[cfg(not(verus_only))]
 pub fn count_by<T, F>(collection: &[T], predicate: F) -> usize
 where
     F: Fn(&T) -> bool,
@@ -60,6 +61,44 @@ where
     count
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn count_by<T, F>(collection: &[T], predicate: F) -> (count: usize)
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection@.len()
+                ==> call_requires(predicate, (&collection@[i],)),
+        ensures
+            count <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut count = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                length == collection.len(),
+                count <= index,
+                forall|i: int| 0 <= i < collection@.len()
+                    ==> call_requires(predicate, (&collection@[i],)),
+            decreases length - index,
+        {
+            let item = &collection[index];
+            assert(call_requires(predicate, (item,)));
+            let included = predicate(item);
+            assert(call_ensures(predicate, (item,), included));
+            if included {
+                count += 1;
+            }
+            index += 1;
+        }
+        count
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

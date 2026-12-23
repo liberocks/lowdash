@@ -30,6 +30,7 @@
 /// let result = ellipsis("Hi", 2);
 /// assert_eq!(result, "Hi");
 /// ```
+#[cfg(not(verus_only))]
 pub fn ellipsis(s: &str, length: usize) -> String {
     let trimmed = s.trim();
     if length <= 3 {
@@ -58,6 +59,114 @@ pub fn ellipsis(s: &str, length: usize) -> String {
     }
 
     trimmed.to_owned()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn copy_str(s: &str) -> (result: String)
+        ensures result@ == s@,
+    {
+        let mut result = String::new();
+        proof { assert(result@ == Seq::<char>::empty()); }
+        for character in iter: s.chars()
+            invariant
+                iter.seq() == s@,
+                result@ == iter.seq().take(iter.index()),
+        {
+            result.push(character);
+        }
+        result
+    }
+
+    pub fn ellipsis(s: &str, length: usize) -> (result: String)
+        ensures result@.len() <= if length <= 3 { 3 } else { length },
+    {
+        proof { reveal_strlit("..."); }
+
+        let mut first = 0usize;
+        let mut end = 0usize;
+        let mut found_non_whitespace = false;
+        let mut source_index = 0usize;
+        for character in iter: s.chars()
+            invariant
+                source_index == iter.index(),
+                iter.seq() == s@,
+                end <= source_index,
+                !found_non_whitespace ==> end == 0,
+                found_non_whitespace ==> first < end,
+        {
+            if !character.is_whitespace() {
+                if !found_non_whitespace {
+                    first = source_index;
+                    found_non_whitespace = true;
+                }
+                end = source_index + 1;
+            }
+            source_index += 1;
+        }
+
+        let mut trimmed = String::new();
+        let mut character_count = 0usize;
+        let mut source_index = 0usize;
+        for character in iter: s.chars()
+            invariant
+                source_index == iter.index(),
+                iter.seq() == s@,
+                trimmed@.len() <= source_index,
+                trimmed@.len() == character_count as nat,
+                character_count <= source_index,
+                found_non_whitespace ==> first < end && end <= s@.len(),
+        {
+            if found_non_whitespace && first <= source_index && source_index < end {
+                trimmed.push(character);
+                character_count += 1;
+            }
+            source_index += 1;
+        }
+
+        assert(trimmed@.len() == character_count as nat);
+        if length <= 3 {
+            if character_count > length {
+                let result = copy_str("...");
+                assert(result@.len() == 3nat);
+                result
+            } else {
+                assert(trimmed@.len() <= length as nat);
+                assert(length <= 3);
+                assert(trimmed@.len() <= 3);
+                copy_str(&trimmed)
+            }
+        } else if character_count <= length {
+            assert(trimmed@.len() <= length as nat);
+            copy_str(&trimmed)
+        } else {
+            let keep = length - 3;
+            let mut result = String::new();
+            let mut index = 0usize;
+            for character in iter: trimmed.chars()
+                invariant
+                    index == iter.index(),
+                    iter.seq() == trimmed@,
+                    result@.len() <= index,
+                    result@.len() <= keep,
+            {
+                if index < keep {
+                    result.push(character);
+                }
+                index += 1;
+            }
+            result.push('.');
+            result.push('.');
+            result.push('.');
+            assert(result@.len() <= keep as nat + 3nat);
+            assert(keep + 3 == length);
+            assert(result@.len() <= length as nat);
+            result
+        }
+    }
 }
 
 #[cfg(test)]

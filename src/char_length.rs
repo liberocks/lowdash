@@ -14,10 +14,20 @@
 /// assert_eq!(char_length("🌍world"), 6);
 /// assert_eq!(char_length("こんにちは"), 5);
 /// ```
+#[cfg(not(verus_only))]
 pub fn char_length(str_input: &str) -> usize {
     str_input.chars().count()
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn char_length(str_input: &str) -> usize {
+        str_input.chars().count()
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

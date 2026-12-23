@@ -17,6 +17,7 @@ use std::ops::Mul;
 /// assert_eq!(product_with_start(&[2, 3, 4], 10), 240);
 /// assert_eq!(product_with_start::<i32>(&[], 10), 10);
 /// ```
+#[cfg(not(verus_only))]
 pub fn product_with_start<T>(values: &[T], start: T) -> T
 where
     T: Copy + Mul<Output = T>,
@@ -27,6 +28,58 @@ where
         .fold(start, |result, value| result * value)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::MulSpec;
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: T,
+    ) -> bool
+        decreases if index < values.len() { values.len() - index } else { 0 },
+    {
+        if index >= values.len() {
+            true
+        } else {
+            accumulator.mul_req(values[index as int])
+                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index as int]))
+        }
+    }
+
+    pub fn product_with_start<T>(values: &[T], start: T) -> T
+    where
+        T: Copy + Mul<Output = T> + MulSpec<Output = T>,
+        requires
+            T::obeys_mul_spec(),
+            product_from_valid(values@, 0, start),
+    {
+        let length = values.len();
+        let mut index = 0usize;
+        let mut result = start;
+        while index < length
+            invariant
+                index <= length,
+                T::obeys_mul_spec(),
+                length == values.len(),
+                product_from_valid(values@, index as nat, result),
+            decreases length - index,
+        {
+            let value = values[index];
+            let previous = result;
+            assert(T::obeys_mul_spec());
+            assert(previous.mul_req(value));
+            let next = std::ops::Mul::mul(previous, value);
+            assert(next == previous.mul_spec(value));
+            result = next;
+            index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

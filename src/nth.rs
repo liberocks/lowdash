@@ -1,6 +1,10 @@
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
 use std::error::Error;
 use std::fmt;
 
+#[cfg_attr(verus_only, verus_verify)]
 #[derive(Debug, PartialEq)]
 pub struct NthError {
     index: i64,
@@ -37,16 +41,49 @@ impl Error for NthError {}
 /// let result = nth(&numbers, 10);
 /// assert!(result.is_err());
 /// ```
-pub fn nth<T>(collection: &[T], nth: i64) -> Result<&T, NthError> {
-    let len = collection.len() as i64;
+#[cfg_attr(
+    verus_only,
+    verus_spec(r =>
+        ensures
+            match r {
+                Ok(_) => if requested_index >= 0 {
+                    (requested_index as u64) < (collection.len() as u64)
+                } else {
+                    ((-(requested_index + 1)) as u64 + 1) <= (collection.len() as u64)
+                },
+                Err(_) => if requested_index >= 0 {
+                    (requested_index as u64) >= (collection.len() as u64)
+                } else {
+                    ((-(requested_index + 1)) as u64 + 1) > (collection.len() as u64)
+                },
+            }
+    )
+)]
+pub fn nth<T>(collection: &[T], requested_index: i64) -> Result<&T, NthError> {
+    let len = collection.len();
 
-    if nth >= len || -nth > len {
-        return Err(NthError { index: nth });
-    }
+    let slice_index = if requested_index >= 0 {
+        let index_from_start = requested_index as u64;
+        if index_from_start >= len as u64 {
+            return Err(NthError {
+                index: requested_index,
+            });
+        }
 
-    let index = if nth >= 0 { nth } else { len + nth } as usize;
+        index_from_start as usize
+    } else {
+        // Adding one before negating avoids overflow for i64::MIN.
+        let index_from_end = (-(requested_index + 1)) as u64 + 1;
+        if index_from_end > len as u64 {
+            return Err(NthError {
+                index: requested_index,
+            });
+        }
 
-    Ok(&collection[index])
+        len - index_from_end as usize
+    };
+
+    Ok(&collection[slice_index])
 }
 
 #[cfg(test)]
@@ -79,6 +116,13 @@ mod tests {
         let collection = vec![1, 2, 3];
         let result = nth(&collection, -5);
         assert_eq!(result.unwrap_err(), NthError { index: -5 });
+    }
+
+    #[test]
+    fn test_nth_i64_min_returns_error_without_overflow() {
+        let collection = vec![1, 2, 3];
+        let result = nth(&collection, i64::MIN);
+        assert_eq!(result.unwrap_err(), NthError { index: i64::MIN });
     }
 
     #[test]

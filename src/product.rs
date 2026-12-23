@@ -30,6 +30,7 @@
 /// let empty: Vec<i32> = vec![];
 /// assert_eq!(product(&empty), 1);
 /// ```
+#[cfg(not(verus_only))]
 pub fn product<T>(collection: &[T]) -> T
 where
     T: std::ops::Mul<Output = T> + Copy + From<u8>,
@@ -41,6 +42,63 @@ where
     collection.iter().fold(T::from(1), |acc, &x| acc * x)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::convert::FromSpec;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::MulSpec;
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn product_mults_valid<T: MulSpec<Output = T> + Copy>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: T,
+    ) -> bool
+        decreases if index < values.len() { values.len() - index } else { 0 },
+    {
+        if index >= values.len() {
+            true
+        } else {
+            accumulator.mul_req(values[index as int])
+                && product_mults_valid(values, index + 1, accumulator.mul_spec(values[index as int]))
+        }
+    }
+
+    pub fn product<T>(collection: &[T]) -> T
+    where
+        T: std::ops::Mul<Output = T> + MulSpec<Output = T> + Copy + From<u8> + FromSpec<u8>,
+        requires
+            T::obeys_mul_spec(),
+            T::obeys_from_spec(),
+            forall|initial: T|
+                call_ensures(T::from, (1u8,), initial)
+                    ==> product_mults_valid(collection@, 0, initial),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result = T::from(1);
+        while index < length
+            invariant
+                index <= length,
+                T::obeys_mul_spec(),
+                length == collection.len(),
+                product_mults_valid(collection@, index as nat, result),
+            decreases length - index,
+        {
+            let value = collection[index];
+            let previous = result;
+            assert(T::obeys_mul_spec());
+            assert(previous.mul_req(value));
+            let next = std::ops::Mul::mul(previous, value);
+            assert(next == previous.mul_spec(value));
+            result = next;
+            index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -13,6 +13,7 @@
 /// assert_eq!(median_low(&[1, 4, 2, 3]), Some(2));
 /// assert_eq!(median_low(&[1, 3, 2]), Some(2));
 /// ```
+#[cfg(not(verus_only))]
 pub fn median_low<T>(values: &[T]) -> Option<T>
 where
     T: Ord + Clone,
@@ -24,6 +25,74 @@ where
     let mut sorted = values.to_vec();
     sorted.sort_unstable();
     Some(sorted[(sorted.len() - 1) / 2].clone())
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn median_low<T>(values: &[T]) -> (result: Option<T>)
+    where
+        T: Ord + Clone,
+        ensures
+            match result {
+                Some(_) => values.len() > 0,
+                None => values.len() == 0,
+            },
+    {
+        let length = values.len();
+        if length == 0 {
+            return None;
+        }
+
+        let mut sorted: Vec<T> = Vec::new();
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                sorted.len() == index,
+                length == values.len(),
+            decreases length - index
+        {
+            sorted.push(values[index].clone());
+            index += 1;
+        }
+
+        let mut outer = 1usize;
+        while outer < length
+            invariant
+                1 <= outer,
+                outer <= length,
+                sorted.len() == length,
+                length == values.len(),
+            decreases length - outer
+        {
+            let mut cursor = outer;
+            while cursor > 0
+                invariant
+                    cursor <= outer,
+                    outer < length,
+                    sorted.len() == length,
+                decreases cursor
+            {
+                if sorted[cursor] < sorted[cursor - 1] {
+                    let previous = sorted[cursor - 1].clone();
+                    let current = sorted[cursor].clone();
+                    sorted[cursor - 1] = current;
+                    sorted[cursor] = previous;
+                    cursor -= 1;
+                } else {
+                    break;
+                }
+            }
+            outer += 1;
+        }
+
+        let middle = (length - 1) / 2;
+        assert(middle < length);
+        Some(sorted[middle].clone())
+    }
 }
 
 #[cfg(test)]

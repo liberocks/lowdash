@@ -20,6 +20,7 @@
 /// assert_eq!(least_common_multiple(&[]), Some(1));
 /// assert_eq!(least_common_multiple(&[0, 12]), Some(0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
     if values.contains(&0) {
         return Some(0);
@@ -28,12 +29,106 @@ pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
     let mut result = 1_u64;
     for &value in values {
         let divisor = crate::greatest_common_divisor(&[result, value]);
+        if divisor == 0 {
+            return None;
+        }
         result = (result / divisor).checked_mul(value)?;
     }
 
     Some(result)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
+        let mut scan = 0usize;
+        while scan < values.len()
+            invariant
+                scan <= values.len(),
+                forall|i: int| 0 <= i && i < scan ==> values[i] > 0,
+            decreases values.len() - scan,
+        {
+            if values[scan] == 0 {
+                return Some(0);
+            }
+            assert(values[scan as int] > 0);
+            scan += 1;
+        }
+
+        let mut result = 1u64;
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+                result > 0,
+                forall|i: int| 0 <= i && i < values.len() ==> values[i] > 0,
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            let mut left = result;
+            let mut right = value;
+            if left < right {
+                let smaller = left;
+                left = right;
+                right = smaller;
+            }
+            assert(left >= right);
+            assert(right <= result);
+            while right != 0
+                invariant
+                    left >= right,
+                    right <= result,
+                    left <= result || right > 0,
+                    left > 0,
+                decreases right,
+            {
+                let remainder = left % right;
+                assert(remainder < right);
+                left = right;
+                right = remainder;
+            }
+            assert(left <= result);
+            assert(left > 0);
+            let divisor = left;
+
+            let quotient = result / divisor;
+            proof {
+                assert(divisor as int <= result as int);
+                assert(divisor as int > 0);
+                vstd::arithmetic::div_mod::lemma_div_non_zero(
+                    result as int,
+                    divisor as int,
+                );
+                assert(quotient as int == (result as int) / (divisor as int));
+            }
+            assert(quotient > 0);
+            match quotient.checked_mul(value) {
+                Some(next) => {
+                    proof {
+                        assert(quotient as int >= 1);
+                        assert(value as int >= 1);
+                        vstd::arithmetic::mul::lemma_mul_inequality(
+                            1,
+                            quotient as int,
+                            value as int,
+                        );
+                        assert(next as int == (quotient as int) * (value as int));
+                    }
+                    assert(next > 0);
+                    result = next;
+                },
+                None => return None,
+            }
+
+            index += 1;
+        }
+
+        Some(result)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -16,6 +16,7 @@
 /// assert_eq!(kebab_case("FooBarBazHello"), "foo-bar-baz-hello");
 /// assert_eq!(kebab_case("helloWorld"), "hello-world");
 /// ```
+#[cfg(not(verus_only))]
 pub fn kebab_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -28,6 +29,20 @@ pub fn kebab_case(str_input: &str) -> String {
     }
 }
 
+#[cfg(verus_only)]
+verus! {
+    pub fn kebab_case(str_input: &str) -> (result: String)
+        requires
+            forall|i: int| 0 <= i < str_input@.len()
+                ==> (str_input@[i] as u32) <= 127u32,
+        ensures
+            result@ == kebab_case_ascii_state(str_input@, str_input@.len()).0,
+    {
+        kebab_case_ascii(str_input)
+    }
+}
+
+#[cfg(not(verus_only))]
 fn kebab_case_ascii(str_input: &str) -> String {
     let mut result = String::with_capacity(str_input.len());
     let mut in_word = false;
@@ -69,8 +84,170 @@ fn kebab_case_ascii(str_input: &str) -> String {
     result
 }
 
+#[cfg(not(verus_only))]
 fn is_ascii_whitespace(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r')
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn is_ascii_whitespace(c: u8) -> (result: bool)
+        ensures
+            result == (
+                c == b' '
+                    || c == b'\t'
+                    || c == b'\n'
+                    || c == b'\x0b'
+                    || c == b'\x0c'
+                    || c == b'\r'
+            ),
+    {
+        matches!(c, b' ' | b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r')
+    }
+}
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn kebab_case_ascii_step(
+        state: (Seq<char>, bool, bool, char),
+        c: char,
+    ) -> (Seq<char>, bool, bool, char) {
+        let result = state.0;
+        let in_word = state.1;
+        let needs_separator = state.2;
+        let prev_char = state.3;
+        if ('A' <= c && c <= 'Z')
+            && ((('a' <= prev_char) && (prev_char <= 'z'))
+                || prev_char == ' '
+                || prev_char == '-'
+                || prev_char == '_')
+        {
+            let needs_separator = if in_word { true } else { needs_separator };
+            let (result, needs_separator) = if needs_separator && result.len() > 0 {
+                (result.push('-'), false)
+            } else {
+                (result, needs_separator)
+            };
+            (result.push(crate::common::ascii_lowercase_spec(c)), true, needs_separator, c)
+        } else if c == ' '
+            || c == '\t'
+            || c == '\n'
+            || c == '\x0b'
+            || c == '\x0c'
+            || c == '\r'
+            || c == '-'
+            || c == '_'
+        {
+            if in_word {
+                (result, false, true, c)
+            } else {
+                (result, in_word, needs_separator, c)
+            }
+        } else {
+            let (result, needs_separator) = if needs_separator && result.len() > 0 {
+                (result.push('-'), false)
+            } else {
+                (result, needs_separator)
+            };
+            (result.push(crate::common::ascii_lowercase_spec(c)), true, needs_separator, c)
+        }
+    }
+
+    pub open spec fn kebab_case_ascii_state(
+        input: Seq<char>,
+        processed: nat,
+    ) -> (Seq<char>, bool, bool, char)
+        decreases processed,
+    {
+        if processed == 0 || processed > input.len() {
+            (Seq::<char>::empty(), false, false, ' ')
+        } else {
+            kebab_case_ascii_step(
+                kebab_case_ascii_state(input, (processed - 1nat) as nat),
+                input[processed - 1nat],
+            )
+        }
+    }
+
+    fn kebab_case_ascii(str_input: &str) -> (result: String)
+        requires
+            forall|i: int| 0 <= i < str_input@.len()
+                ==> (str_input@[i] as u32) <= 127u32,
+        ensures
+            result@ == kebab_case_ascii_state(str_input@, str_input@.len()).0,
+    {
+        let mut result = String::new();
+        let mut in_word = false;
+        let mut needs_separator = false;
+        let mut prev_char = ' ';
+
+        for c in iter: str_input.chars()
+            invariant
+                iter.seq() == str_input@,
+                (result@, in_word, needs_separator, prev_char)
+                    == kebab_case_ascii_state(str_input@, iter.index() as nat),
+        {
+            assert(c == str_input@[iter.index()]);
+            if ('A' <= c && c <= 'Z')
+                && ((('a' <= prev_char) && (prev_char <= 'z'))
+                    || prev_char == ' '
+                    || prev_char == '-'
+                    || prev_char == '_')
+            {
+                if in_word {
+                    needs_separator = true;
+                }
+                if needs_separator && !result.is_empty() {
+                    result.push('-');
+                    needs_separator = false;
+                }
+                result.push(crate::common::ascii_lowercase(c));
+                in_word = true;
+            } else if c == ' '
+                || c == '\t'
+                || c == '\n'
+                || c == '\x0b'
+                || c == '\x0c'
+                || c == '\r'
+                || c == '-'
+                || c == '_'
+            {
+                if in_word {
+                    needs_separator = true;
+                    in_word = false;
+                }
+            } else {
+                if needs_separator && !result.is_empty() {
+                    result.push('-');
+                    needs_separator = false;
+                }
+                result.push(crate::common::ascii_lowercase(c));
+                in_word = true;
+            }
+            prev_char = c;
+            proof {
+                reveal(kebab_case_ascii_step);
+                reveal(kebab_case_ascii_state);
+                assert(kebab_case_ascii_state(
+                    str_input@,
+                    (iter.index() + 1) as nat,
+                ) == kebab_case_ascii_step(
+                    kebab_case_ascii_state(str_input@, iter.index() as nat),
+                    c,
+                ));
+                assert((result@, in_word, needs_separator, prev_char)
+                    == kebab_case_ascii_step(
+                        kebab_case_ascii_state(str_input@, iter.index() as nat),
+                        c,
+                    ));
+            }
+        }
+
+        result
+    }
 }
 
 // Unicode lowercasing can depend on the surrounding word, so retain the

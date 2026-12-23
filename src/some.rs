@@ -22,6 +22,7 @@
 /// let numbers = vec![1, 3, 4, 7];
 /// assert!(some(&numbers, |number| *number % 2 == 0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn some<T, F>(collection: &[T], mut predicate: F) -> bool
 where
     F: FnMut(&T) -> bool,
@@ -35,6 +36,36 @@ where
     false
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn some<T, F>(collection: &[T], mut predicate: F) -> (result: bool)
+    where
+        F: FnMut(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            result ==> collection.len() > 0,
+    {
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases collection.len() - index
+        {
+            if predicate(&collection[index]) {
+                return true;
+            }
+            index += 1;
+        }
+        false
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

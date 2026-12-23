@@ -19,6 +19,7 @@
 /// assert_eq!(value_or(&map, &"a", 42), 1);
 /// assert_eq!(value_or(&map, &"b", 42), 42);
 /// ```
+#[cfg(not(verus_only))]
 pub fn value_or<K, V>(map: &std::collections::HashMap<K, V>, key: &K, fallback: V) -> V
 where
     K: std::cmp::Eq + std::hash::Hash,
@@ -27,6 +28,19 @@ where
     map.get(key).cloned().unwrap_or(fallback)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn value_or<K, V>(map: &std::collections::HashMap<K, V>, key: &K, fallback: V) -> V
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+        V: Clone,
+    {
+        map.get(key).cloned().unwrap_or(fallback)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

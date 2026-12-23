@@ -1,4 +1,5 @@
-/// Converts a string to `PascalCase` using spaces, hyphens, and underscores.
+/// Converts a string to `PascalCase` using word boundaries and ASCII case mapping.
+/// Non-ASCII characters are preserved.
 ///
 /// # Arguments
 /// * `str_input` - String to convert.
@@ -14,6 +15,7 @@
 /// assert_eq!(pascal_case("foo-bar"), "FooBar");
 /// assert_eq!(pascal_case("lorem_ipsum"), "LoremIpsum");
 /// ```
+#[cfg(not(verus_only))]
 pub fn pascal_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -27,7 +29,7 @@ pub fn pascal_case(str_input: &str) -> String {
             in_word = false;
         } else {
             if !in_word {
-                result.push(c.to_uppercase().next().unwrap_or(c));
+                result.push(crate::common::ascii_uppercase(c));
                 in_word = true;
             } else {
                 result.push(c);
@@ -36,6 +38,90 @@ pub fn pascal_case(str_input: &str) -> String {
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+pub open spec fn pascal_case_step(
+    state: (Seq<char>, bool),
+    c: char,
+) -> (Seq<char>, bool) {
+    let result = state.0;
+    let in_word = state.1;
+    if c.is_whitespace() || c == '-' || c == '_' {
+        (result, false)
+    } else if !in_word {
+        (result.push(crate::common::ascii_uppercase_spec(c)), true)
+    } else {
+        (result.push(c), true)
+    }
+}
+
+pub open spec fn pascal_case_state(
+    input: Seq<char>,
+    processed: nat,
+) -> (Seq<char>, bool)
+    decreases processed,
+{
+    if processed == 0 || processed > input.len() {
+        (Seq::<char>::empty(), false)
+    } else {
+        pascal_case_step(
+            pascal_case_state(input, (processed - 1nat) as nat),
+            input[processed - 1nat],
+        )
+    }
+}
+
+pub fn pascal_case(str_input: &str) -> (result: String)
+    ensures result@ == pascal_case_state(str_input@, str_input@.len()).0,
+{
+    if str_input.is_empty() {
+        return String::new();
+    }
+
+    let mut result = String::new();
+    let mut in_word = false;
+
+    for c in iter: str_input.chars()
+        invariant
+            iter.seq() == str_input@,
+            (result@, in_word) == pascal_case_state(str_input@, iter.index() as nat),
+    {
+        if c.is_whitespace() || c == '-' || c == '_' {
+            in_word = false;
+        } else {
+            if !in_word {
+                result.push(crate::common::ascii_uppercase(c));
+                in_word = true;
+            } else {
+                result.push(c);
+            }
+        }
+        proof {
+            reveal(pascal_case_step);
+            reveal(pascal_case_state);
+            assert(pascal_case_state(
+                str_input@,
+                (iter.index() + 1) as nat,
+            ) == pascal_case_step(
+                pascal_case_state(str_input@, iter.index() as nat),
+                c,
+            ));
+            assert((result@, in_word)
+                == pascal_case_step(
+                    pascal_case_state(str_input@, iter.index() as nat),
+                    c,
+                ));
+        }
+    }
+
+    result
+}
+
 }
 
 #[cfg(test)]

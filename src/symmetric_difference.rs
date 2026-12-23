@@ -17,6 +17,7 @@
 ///     vec![1, 3]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn symmetric_difference<T>(left: &[T], right: &[T]) -> Vec<T>
 where
     T: PartialEq + Clone,
@@ -36,6 +37,84 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn symmetric_difference<T>(left: &[T], right: &[T]) -> (result: Vec<T>)
+    where
+        T: PartialEq + Clone,
+    {
+        let mut result: Vec<T> = Vec::new();
+        let mut pass = 0usize;
+        while pass < 2
+            invariant
+                pass <= 2,
+            decreases 2 - pass
+        {
+            let source = if pass == 0 { left } else { right };
+            let mut index = 0usize;
+            while index < source.len()
+                invariant
+                    index <= source.len(),
+                decreases source.len() - index
+            {
+                let mut output_index = 0usize;
+                let mut already_output = false;
+                while output_index < result.len() && !already_output
+                    invariant
+                        output_index <= result.len(),
+                    index < source.len(),
+                    decreases result.len() - output_index
+                {
+                    if result[output_index] == source[index] {
+                        already_output = true;
+                    }
+                    output_index += 1;
+                }
+
+                if !already_output {
+                    let mut left_index = 0usize;
+                    let mut in_left = false;
+                    while left_index < left.len()
+                        invariant
+                            left_index <= left.len(),
+                            index < source.len(),
+                        decreases left.len() - left_index
+                    {
+                        if left[left_index] == source[index] {
+                            in_left = true;
+                        }
+                        left_index += 1;
+                    }
+
+                    let mut right_index = 0usize;
+                    let mut in_right = false;
+                    while right_index < right.len()
+                        invariant
+                            right_index <= right.len(),
+                            index < source.len(),
+                        decreases right.len() - right_index
+                    {
+                        if right[right_index] == source[index] {
+                            in_right = true;
+                        }
+                        right_index += 1;
+                    }
+
+                    if in_left != in_right {
+                        result.push(source[index].clone());
+                    }
+                }
+                index += 1;
+            }
+            pass += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]

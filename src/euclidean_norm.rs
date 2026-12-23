@@ -18,7 +18,12 @@
 /// assert_eq!(euclidean_norm(&[3.0, 4.0]), 5.0);
 /// assert_eq!(euclidean_norm(&[]), 0.0);
 /// ```
+#[cfg(not(verus_only))]
 pub fn euclidean_norm(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+
     let mut scale = 0.0_f64;
     let mut scaled_sum = 0.0_f64;
     let mut has_infinity = false;
@@ -51,7 +56,80 @@ pub fn euclidean_norm(values: &[f64]) -> f64 {
         return f64::INFINITY;
     }
 
-    scale * scaled_sum.sqrt()
+    let mut root = 1.0_f64;
+    let mut iteration = 0usize;
+    while iteration < 64 {
+        root = (root + scaled_sum / root) / 2.0;
+        iteration += 1;
+    }
+
+    scale * root
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn euclidean_norm(values: &[f64]) -> (result: f64)
+        ensures
+            values.len() == 0 ==> result == 0.0_f64,
+    {
+        if values.is_empty() {
+            return 0.0;
+        }
+
+        let mut scale = 0.0_f64;
+        let mut scaled_sum = 0.0_f64;
+        let mut has_infinity = false;
+        let mut infinity = 0.0_f64;
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            if value != value {
+                return value;
+            }
+            if value - value != 0.0 {
+                infinity = if value < 0.0 { 0.0 - value } else { value };
+                has_infinity = true;
+                index += 1;
+                continue;
+            }
+            let magnitude = if value < 0.0 { 0.0 - value } else { value };
+            if magnitude == 0.0 {
+                index += 1;
+                continue;
+            }
+            if magnitude > scale {
+                let ratio = scale / magnitude;
+                scaled_sum = 1.0 + scaled_sum * ratio * ratio;
+                scale = magnitude;
+            } else {
+                let ratio = magnitude / scale;
+                scaled_sum += ratio * ratio;
+            }
+            index += 1;
+        }
+
+        if has_infinity {
+            return infinity;
+        }
+        let mut root = 1.0_f64;
+        let mut iteration = 0usize;
+        while iteration < 64
+            invariant
+                iteration <= 64,
+            decreases 64 - iteration,
+        {
+            root = (root + scaled_sum / root) / 2.0;
+            iteration += 1;
+        }
+        scale * root
+    }
 }
 
 #[cfg(test)]

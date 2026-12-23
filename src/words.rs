@@ -19,6 +19,7 @@
 /// let result = words("fooBarBazHello");
 /// assert_eq!(result, vec!["foo", "Bar", "Baz", "Hello"]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn words(str_input: &str) -> Vec<String> {
     if str_input.is_empty() {
         return Vec::new();
@@ -72,6 +73,255 @@ pub fn words(str_input: &str) -> Vec<String> {
     }
 
     words
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn words_ascii_upper_spec(c: char) -> bool {
+        'A' <= c && c <= 'Z'
+    }
+
+    pub open spec fn words_ascii_lower_spec(c: char) -> bool {
+        'a' <= c && c <= 'z'
+    }
+
+    pub open spec fn words_ascii_digit_spec(c: char) -> bool {
+        '0' <= c && c <= '9'
+    }
+
+    pub open spec fn words_ascii_alphanumeric_spec(c: char) -> bool {
+        words_ascii_upper_spec(c)
+            || words_ascii_lower_spec(c)
+            || words_ascii_digit_spec(c)
+    }
+
+    pub open spec fn words_string_views(words: Seq<String>) -> Seq<Seq<char>> {
+        words.map(|_index: int, word: String| word@)
+    }
+
+    pub open spec fn words_ascii_step(
+        state: (Seq<Seq<char>>, Seq<char>, char),
+        c: char,
+        next: Option<char>,
+    ) -> (Seq<Seq<char>>, Seq<char>, char) {
+        let output = state.0;
+        let current = state.1;
+        let prev = state.2;
+        let uppercase_boundary = words_ascii_upper_spec(c)
+            && (words_ascii_lower_spec(prev)
+                || words_ascii_digit_spec(prev)
+                || prev == ' '
+                || prev == '-'
+                || prev == '_');
+        let acronym_boundary = words_ascii_upper_spec(c)
+            && !uppercase_boundary
+            && current.len() > 0
+            && match next {
+                Some(next_char) => words_ascii_lower_spec(next_char),
+                None => false,
+            };
+        let digit_boundary = words_ascii_digit_spec(c) && !words_ascii_digit_spec(prev);
+        let separator = !words_ascii_alphanumeric_spec(c);
+        let flush = current.len() > 0
+            && (uppercase_boundary || acronym_boundary || digit_boundary || separator);
+        let output = if flush { output.push(current) } else { output };
+        let current = if flush { Seq::<char>::empty() } else { current };
+        let current = if words_ascii_alphanumeric_spec(c) {
+            current.push(c)
+        } else {
+            current
+        };
+        (output, current, c)
+    }
+
+    pub open spec fn words_ascii_state(
+        input: Seq<char>,
+        processed: nat,
+    ) -> (Seq<Seq<char>>, Seq<char>, char)
+        decreases processed,
+    {
+        if processed == 0 || processed > input.len() {
+            (Seq::<Seq<char>>::empty(), Seq::<char>::empty(), '\0')
+        } else {
+            let previous = words_ascii_state(input, (processed - 1nat) as nat);
+            let next = if processed < input.len() {
+                Some(input[processed as int])
+            } else {
+                None
+            };
+            words_ascii_step(previous, input[(processed - 1nat) as int], next)
+        }
+    }
+
+    pub open spec fn words_ascii_finish(
+        state: (Seq<Seq<char>>, Seq<char>, char),
+    ) -> Seq<Seq<char>> {
+        if state.1.len() == 0 {
+            state.0
+        } else {
+            state.0.push(state.1)
+        }
+    }
+
+    fn words_ascii_upper_exec(c: char) -> (result: bool)
+        ensures result == words_ascii_upper_spec(c),
+    {
+        'A' <= c && c <= 'Z'
+    }
+
+    fn words_ascii_lower_exec(c: char) -> (result: bool)
+        ensures result == words_ascii_lower_spec(c),
+    {
+        'a' <= c && c <= 'z'
+    }
+
+    fn words_ascii_digit_exec(c: char) -> (result: bool)
+        ensures result == words_ascii_digit_spec(c),
+    {
+        '0' <= c && c <= '9'
+    }
+
+    fn words_ascii_alphanumeric_exec(c: char) -> (result: bool)
+        ensures result == words_ascii_alphanumeric_spec(c),
+    {
+        words_ascii_upper_exec(c) || words_ascii_lower_exec(c) || words_ascii_digit_exec(c)
+    }
+
+    fn words_ascii_apply(
+        result: &mut Vec<String>,
+        current_word: &mut String,
+        prev_char: &mut char,
+        c: char,
+        next: Option<char>,
+    )
+        ensures
+            (
+                words_string_views(final(result)@),
+                final(current_word)@,
+                *final(prev_char),
+            )
+                == words_ascii_step(
+                    (
+                        words_string_views(old(result)@),
+                        old(current_word)@,
+                        *old(prev_char),
+                    ),
+                    c,
+                    next,
+                ),
+    {
+        if words_ascii_upper_exec(c) {
+            let uppercase_boundary = words_ascii_lower_exec(*prev_char)
+                || words_ascii_digit_exec(*prev_char)
+                || *prev_char == ' '
+                || *prev_char == '-'
+                || *prev_char == '_';
+            if uppercase_boundary {
+                if !current_word.is_empty() {
+                    result.push(current_word.clone());
+                    current_word.clear();
+                }
+            } else if let Some(next_char) = next {
+                if words_ascii_lower_exec(next_char) && !current_word.is_empty() {
+                    result.push(current_word.clone());
+                    current_word.clear();
+                }
+            }
+        } else if words_ascii_digit_exec(c) && !words_ascii_digit_exec(*prev_char) {
+            if !current_word.is_empty() {
+                result.push(current_word.clone());
+                current_word.clear();
+            }
+        } else if !words_ascii_alphanumeric_exec(c) {
+            if !current_word.is_empty() {
+                result.push(current_word.clone());
+                current_word.clear();
+            }
+        }
+
+        if words_ascii_alphanumeric_exec(c) {
+            current_word.push(c);
+        }
+        *prev_char = c;
+    }
+
+    pub fn words(str_input: &str) -> (result: Vec<String>)
+        requires
+            forall|i: int| 0 <= i < str_input@.len()
+                ==> (str_input@[i] as u32) <= 127u32,
+        ensures
+            words_string_views(result@) == words_ascii_finish(
+                words_ascii_state(str_input@, str_input@.len()),
+            ),
+    {
+        let mut result: Vec<String> = Vec::new();
+        let mut current_word = String::new();
+        let mut prev_char = '\0';
+        let mut pending: Option<char> = None;
+
+        for c in iter: str_input.chars()
+            invariant
+                iter.seq() == str_input@,
+                (words_string_views(result@), current_word@, prev_char)
+                    == words_ascii_state(
+                        str_input@,
+                        if iter.index() == 0 {
+                            0nat
+                        } else {
+                            (iter.index() - 1) as nat
+                        },
+                    ),
+                pending == if iter.index() == 0 {
+                    None
+                } else {
+                    Some(str_input@[(iter.index() - 1) as int])
+                },
+        {
+            let previous_pending = pending;
+            if let Some(pending_char) = previous_pending {
+                words_ascii_apply(
+                    &mut result,
+                    &mut current_word,
+                    &mut prev_char,
+                    pending_char,
+                    Some(c),
+                );
+            }
+            pending = Some(c);
+
+            proof {
+                let i = iter.index();
+                reveal(words_ascii_state);
+                assert(c == str_input@[i as int]);
+                if i > 0 {
+                    assert(previous_pending == Some(str_input@[(i - 1) as int]));
+                    assert((words_string_views(result@), current_word@, prev_char)
+                        == words_ascii_state(str_input@, i as nat));
+                } else {
+                    assert((words_string_views(result@), current_word@, prev_char)
+                        == words_ascii_state(str_input@, 0nat));
+                }
+                assert(pending == Some(str_input@[i as int]));
+            }
+        }
+
+        if let Some(pending_char) = pending {
+            words_ascii_apply(
+                &mut result,
+                &mut current_word,
+                &mut prev_char,
+                pending_char,
+                None,
+            );
+        }
+        if !current_word.is_empty() {
+            result.push(current_word);
+        }
+        result
+    }
 }
 
 #[cfg(test)]

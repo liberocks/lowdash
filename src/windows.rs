@@ -18,6 +18,7 @@
 ///     vec![2, 3, 4],
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn windows<T>(collection: &[T], size: usize) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -38,6 +39,64 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn windows<T: Clone>(collection: &[T], size: usize) -> (result: Vec<Vec<T>>)
+        requires size > 0,
+        ensures result.len() == if size <= collection.len() {
+            collection.len() - size + 1
+        } else {
+            0
+        },
+    {
+        if size == 0 || size > collection.len() {
+            return Vec::new();
+        }
+
+        let last_start = collection.len() - size;
+        let count = last_start + 1;
+        assert(last_start + size == collection.len());
+        assert(count <= collection.len());
+        let mut start = 0usize;
+        let mut result: Vec<Vec<T>> = Vec::new();
+
+        while start <= last_start
+            invariant
+                start <= count,
+                count == last_start + 1,
+                count <= collection.len(),
+                last_start + size == collection.len(),
+                result.len() == start,
+            decreases count - start
+        {
+            assert(start + size <= collection.len());
+
+            let mut window: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+
+            while offset < size
+                invariant
+                    offset <= size,
+                    window.len() == offset,
+                    start + size <= collection.len(),
+                    start + offset <= collection.len(),
+                decreases size - offset
+            {
+                window.push(collection[start + offset].clone());
+                offset += 1;
+            }
+
+            result.push(window);
+            start += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

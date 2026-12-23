@@ -42,6 +42,7 @@
 ///     Person { name: "Carol".to_string(), age: 35 },
 /// ]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn uniq<T>(collection: &[T]) -> Vec<T>
 where
     T: PartialEq + Clone,
@@ -55,6 +56,49 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn uniq<T: PartialEq + Clone>(collection: &[T]) -> (result: Vec<T>)
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                result.len() <= index,
+                length == collection.len(),
+            decreases length - index
+        {
+            let mut seen_index = 0usize;
+            let mut found = false;
+            while seen_index < result.len()
+                invariant
+                    seen_index <= result.len(),
+                    result.len() <= index,
+                    index < length,
+                    length == collection.len(),
+                decreases result.len() - seen_index
+            {
+                if result[seen_index] == collection[index] {
+                    found = true;
+                    break;
+                }
+                seen_index += 1;
+            }
+            if !found {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]

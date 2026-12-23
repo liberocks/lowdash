@@ -19,6 +19,7 @@
 /// let result = times(3, |i| format!("Item {}", i));
 /// assert_eq!(result, vec!["Item 0", "Item 1", "Item 2"]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn times<T, F>(count: usize, mut iteratee: F) -> Vec<T>
 where
     F: FnMut(usize) -> T,
@@ -28,6 +29,38 @@ where
         result.push(iteratee(i));
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn times<T, F>(count: usize, mut iteratee: F) -> (result: Vec<T>)
+    where
+        F: FnMut(usize) -> T,
+        requires
+            forall|i: usize| i < count
+                ==> #[trigger] call_requires(iteratee, (i,)),
+        ensures
+            result.len() == count,
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < count
+            invariant
+                index <= count,
+                result.len() == index,
+                forall|i: usize| i < count
+                    ==> #[trigger] call_requires(iteratee, (i,)),
+            decreases count - index
+        {
+            let output = iteratee(index);
+            result.push(output);
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]

@@ -13,6 +13,7 @@
 /// let collections = vec![vec![11, 12], vec![2, 13], vec![22]];
 /// assert_eq!(union_by(&collections, |number| *number % 10), vec![11, 12, 13]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn union_by<T, K, F, Slice>(collections: &[Slice], iteratee: F) -> Vec<T>
 where
     T: Clone,
@@ -42,6 +43,112 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub open spec fn union_by_total_len<T>(collections: Seq<&[T]>, count: nat) -> nat
+        decreases count,
+    {
+        if count == 0 || count > collections.len() {
+            0
+        } else {
+            union_by_total_len(collections, (count as int - 1) as nat)
+                + collections[count as int - 1].len() as nat
+        }
+    }
+
+    pub fn union_by<T, K, F>(collections: &[&[T]], iteratee: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        K: PartialEq,
+        F: Fn(&T) -> K,
+        requires
+            forall|collection_index: int, item_index: int|
+                0 <= collection_index < collections.len()
+                    && 0 <= item_index < collections[collection_index].len()
+                    ==> #[trigger] call_requires(
+                        iteratee,
+                        (&collections[collection_index][item_index],),
+                    ),
+        ensures
+            result.len() as nat
+                <= union_by_total_len(collections@, collections.len() as nat),
+    {
+        let mut collection_index = 0usize;
+        let mut seen_keys: Vec<K> = Vec::new();
+        let mut result: Vec<T> = Vec::new();
+
+        while collection_index < collections.len()
+            invariant
+                collection_index <= collections.len(),
+                result.len() == seen_keys.len(),
+                result.len() as nat
+                    <= union_by_total_len(collections@, collection_index as nat),
+                forall|ci: int, ii: int|
+                    0 <= ci < collections.len()
+                        && 0 <= ii < collections[ci].len()
+                        ==> #[trigger] call_requires(iteratee, (&collections[ci][ii],)),
+            decreases collections.len() - collection_index,
+        {
+            let mut item_index = 0usize;
+
+            while item_index < collections[collection_index].len()
+                invariant
+                    collection_index < collections.len(),
+                    item_index as int <= collections[collection_index as int].len(),
+                    result.len() == seen_keys.len(),
+                    result.len() as nat
+                        <= union_by_total_len(collections@, collection_index as nat)
+                            + item_index as nat,
+                    forall|ci: int, ii: int|
+                        0 <= ci < collections.len()
+                            && 0 <= ii < collections[ci].len()
+                            ==> #[trigger] call_requires(iteratee, (&collections[ci][ii],)),
+                decreases collections[collection_index as int].len() - item_index as int,
+            {
+                let item = &collections[collection_index][item_index];
+                assert(call_requires(iteratee, (item,)));
+                let key = iteratee(item);
+                let mut key_index = 0usize;
+                let mut already_present = false;
+
+                while key_index < seen_keys.len() && !already_present
+                    invariant
+                        key_index <= seen_keys.len(),
+                        result.len() == seen_keys.len(),
+                        (item_index as int) < collections[collection_index as int].len(),
+                    decreases seen_keys.len() - key_index,
+                {
+                    if seen_keys[key_index] == key {
+                        already_present = true;
+                    }
+                    key_index += 1;
+                }
+
+                if !already_present {
+                    seen_keys.push(key);
+                    result.push(item.clone());
+                }
+                item_index += 1;
+            }
+
+            proof {
+                reveal(union_by_total_len);
+                assert(
+                    union_by_total_len(collections@, collection_index as nat + 1)
+                        == union_by_total_len(collections@, collection_index as nat)
+                            + collections[collection_index as int].len() as nat
+                );
+            }
+            collection_index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

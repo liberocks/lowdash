@@ -24,6 +24,7 @@
 ///
 /// assert_eq!(result, vec![("Alice", 30), ("Bob", 25)]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn zip<T, U>(left: &[T], right: &[U]) -> Vec<(T, U)>
 where
     T: Clone,
@@ -37,6 +38,41 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn zip<T, U>(left: &[T], right: &[U]) -> (result: Vec<(T, U)>)
+    where
+        T: Clone,
+        U: Clone,
+        ensures result.len() == if left.len() < right.len() {
+            left.len()
+        } else {
+            right.len()
+        },
+    {
+        let length = if left.len() < right.len() { left.len() } else { right.len() };
+        let mut index = 0usize;
+        let mut result: Vec<(T, U)> = Vec::new();
+
+        while index < length
+            invariant
+                index <= length,
+                length <= left.len(),
+                length <= right.len(),
+                result.len() == index,
+            decreases length - index
+        {
+            result.push((left[index].clone(), right[index].clone()));
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]

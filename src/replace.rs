@@ -48,6 +48,7 @@
 /// let result = replace(&people, people[0].clone(), new_person.clone(), 1);
 /// assert_eq!(result, vec![new_person, people[1].clone(), people[2].clone(), people[3].clone()]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn replace<T>(collection: &[T], old: T, new: T, mut n: usize) -> Vec<T>
 where
     T: PartialEq + Clone,
@@ -66,6 +67,39 @@ where
         }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn replace<T>(collection: &[T], old: T, new: T, n: usize) -> (result: Vec<T>)
+    where
+        T: PartialEq + Clone,
+        ensures
+            result.len() == collection.len(),
+    {
+        let mut index = 0usize;
+        let mut remaining = n;
+        let mut result: Vec<T> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+                remaining <= n,
+            decreases collection.len() - index
+        {
+            if remaining > 0 && collection[index] == old {
+                result.push(new.clone());
+                remaining -= 1;
+            } else {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]

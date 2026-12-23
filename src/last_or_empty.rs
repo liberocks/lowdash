@@ -42,12 +42,27 @@ use crate::last::last;
 /// let last_person = last_or_empty(&empty_people);
 /// assert_eq!(last_person, Person::default());
 /// ```
+#[cfg(not(verus_only))]
 pub fn last_or_empty<T>(collection: &[T]) -> T
 where
     T: Clone + Default,
 {
     let (item, _) = last(collection);
     item
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn last_or_empty<T: Clone + Default>(collection: &[T]) -> T {
+        if collection.len() == 0 {
+            T::default()
+        } else {
+            collection[collection.len() - 1].clone()
+        }
+    }
 }
 
 #[cfg(test)]

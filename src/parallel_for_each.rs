@@ -24,6 +24,7 @@ use std::thread;
 /// });
 /// assert_eq!(seen.lock().unwrap().len(), 2);
 /// ```
+#[cfg(not(verus_only))]
 pub fn parallel_for_each<T, F>(collection: &[T], workers: NonZeroUsize, iteratee: F)
 where
     T: Sync,
@@ -68,6 +69,42 @@ where
 
     if let Some(payload) = panic_payload {
         resume_unwind(payload);
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn parallel_for_each<T, F>(
+        collection: &[T],
+        _workers: NonZeroUsize,
+        iteratee: F,
+    )
+    where
+        T: Sync,
+        F: Fn(&T, usize) + Sync,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+        ensures
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_ensures(iteratee, (&collection[i], i as usize), ()),
+    {
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+                forall|i: int| 0 <= i < index
+                    ==> call_ensures(iteratee, (&collection[i], i as usize), ()),
+            decreases collection.len() - index,
+        {
+            iteratee(&collection[index], index);
+            index += 1;
+        }
     }
 }
 

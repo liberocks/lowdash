@@ -16,6 +16,7 @@
 /// let result = median_grouped(&values, 10.0).unwrap();
 /// assert!((result - 18.333333333333336).abs() < 1e-12);
 /// ```
+#[cfg(not(verus_only))]
 pub fn median_grouped(values: &[f64], interval: f64) -> Option<f64> {
     if values.is_empty() || !interval.is_finite() || interval <= 0.0 {
         return None;
@@ -33,6 +34,113 @@ pub fn median_grouped(values: &[f64], interval: f64) -> Option<f64> {
     let result = lower_boundary + interval * (sorted.len() as f64 / 2.0 - cumulative) / frequency;
 
     result.is_finite().then_some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn median_grouped(values: &[f64], interval: f64) -> (result: Option<f64>)
+        ensures
+            values.is_empty() ==> result.is_none(),
+    {
+        if values.is_empty() {
+            return None;
+        }
+        if interval - interval != 0.0 {
+            return None;
+        }
+        if interval <= 0.0 {
+            return None;
+        }
+
+        let length = values.len();
+        let mut sorted: Vec<f64> = Vec::new();
+        let mut validation_index = 0usize;
+        while validation_index < length
+            invariant
+                validation_index <= length,
+                length == values.len(),
+                sorted.len() == validation_index,
+            decreases length - validation_index,
+        {
+            let value = values[validation_index];
+            if value - value != 0.0 {
+                return None;
+            }
+            sorted.push(value);
+            validation_index += 1;
+        }
+
+        let mut sort_index = 1usize;
+        while sort_index < length
+            invariant
+                1 <= sort_index <= length,
+                sorted.len() == length,
+                length == values.len(),
+            decreases length - sort_index,
+        {
+            let value = sorted[sort_index];
+            let mut insertion_index = sort_index;
+            while insertion_index > 0 && sorted[insertion_index - 1] > value
+                invariant
+                    insertion_index <= sort_index,
+                    sort_index < length,
+                    sorted.len() == length,
+                    length == values.len(),
+                decreases insertion_index,
+            {
+                sorted[insertion_index] = sorted[insertion_index - 1];
+                insertion_index -= 1;
+            }
+            sorted[insertion_index] = value;
+            sort_index += 1;
+        }
+
+        let midpoint_index = length / 2;
+        let midpoint = sorted[midpoint_index];
+        let mut cumulative = 0usize;
+        let mut count_index = 0usize;
+        while count_index < length
+            invariant
+                count_index <= length,
+                length == sorted.len(),
+                length == values.len(),
+                cumulative <= count_index,
+            decreases length - count_index,
+        {
+            if sorted[count_index] < midpoint {
+                cumulative += 1;
+            }
+            count_index += 1;
+        }
+
+        let mut frequency = 0usize;
+        let mut frequency_index = 0usize;
+        while frequency_index < length
+            invariant
+                frequency_index <= length,
+                length == sorted.len(),
+                length == values.len(),
+                frequency <= frequency_index,
+            decreases length - frequency_index,
+        {
+            if sorted[frequency_index] == midpoint {
+                frequency += 1;
+            }
+            frequency_index += 1;
+        }
+
+        let lower_boundary = midpoint - interval / 2.0;
+        let estimate = lower_boundary
+            + interval * (length as f64 / 2.0 - cumulative as f64) / frequency as f64;
+        if estimate - estimate == 0.0 {
+            Some(estimate)
+        } else {
+            None
+        }
+    }
 }
 
 #[cfg(test)]

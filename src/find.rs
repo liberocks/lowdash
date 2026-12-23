@@ -41,11 +41,46 @@
 /// let result = find(&people, |p| p.age > 30);
 /// assert_eq!(result, Some(&Person { name: "Carol".to_string(), age: 35 }));
 /// ```
+#[cfg(not(verus_only))]
 pub fn find<T, F>(collection: &[T], predicate: F) -> Option<&T>
 where
     F: Fn(&T) -> bool,
 {
     collection.iter().find(|&item| predicate(item))
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn find<T, F>(collection: &[T], predicate: F) -> (result: Option<&T>)
+    where
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            match result {
+                Some(_) => collection.len() > 0,
+                None => true,
+            },
+    {
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases collection.len() - index
+        {
+            if predicate(&collection[index]) {
+                return Some(&collection[index]);
+            }
+            index += 1;
+        }
+        None
+    }
 }
 
 #[cfg(test)]

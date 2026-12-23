@@ -54,6 +54,7 @@
 /// });
 /// assert_eq!(collected, vec![(10, 0), (20, 1), (30, 2)]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn foreach_while<T, F>(collection: &[T], mut iteratee: F)
 where
     F: FnMut(&T, usize) -> bool,
@@ -61,6 +62,34 @@ where
     for (index, item) in collection.iter().enumerate() {
         if !iteratee(item, index) {
             break;
+        }
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn foreach_while<T, F>(collection: &[T], mut iteratee: F)
+    where
+        F: FnMut(&T, usize) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(iteratee, (&collection[i], i as usize)),
+    {
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(iteratee, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            if !iteratee(&collection[index], index) {
+                break;
+            }
+            index += 1;
         }
     }
 }
