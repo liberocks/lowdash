@@ -55,21 +55,20 @@ use vstd::prelude::*;
 #[cfg(verus_only)]
 verus! {
     pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64) -> bool {
-        if !(relative_tolerance < f64::INFINITY && relative_tolerance > f64::NEG_INFINITY)
-            || !(absolute_tolerance < f64::INFINITY && absolute_tolerance > f64::NEG_INFINITY)
-            || relative_tolerance < 0.0
+        // x - x is zero exactly for finite f64 values; it is NaN for NaN and infinity.
+        if relative_tolerance < 0.0
             || absolute_tolerance < 0.0
+            || relative_tolerance - relative_tolerance != 0.0
+            || absolute_tolerance - absolute_tolerance != 0.0
         {
             return false;
         }
 
-        if a.is_nan() || b.is_nan() {
-            return false;
-        }
+        // Preserve equality for matching infinities and signed zero.
         if a == b {
             return true;
         }
-        if a.is_infinite() || b.is_infinite() {
+        if a - a != 0.0 || b - b != 0.0 {
             return false;
         }
 
