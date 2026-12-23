@@ -41,6 +41,7 @@ pub struct Entry<K, V> {
 ///
 /// assert_eq!(sorted_result, sorted_expected);
 /// ```
+#[cfg(not(verus_only))]
 pub fn entries<K, V>(map: &HashMap<K, V>) -> Vec<Entry<K, V>>
 where
     K: Clone + std::cmp::Eq + std::hash::Hash,
@@ -52,6 +53,36 @@ where
             value: v.clone(),
         })
         .collect()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn entries<K, V>(map: &HashMap<K, V>) -> (result: Vec<Entry<K, V>>)
+    where
+        K: Clone + std::cmp::Eq + std::hash::Hash,
+        V: Clone,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(map),
+        ensures
+            result.len() == map.len(),
+    {
+        let mut result: Vec<Entry<K, V>> = Vec::new();
+        for (key, value) in iter: map.iter()
+            invariant
+                result.len() == iter.index(),
+        {
+            result.push(Entry {
+                key: key.clone(),
+                value: value.clone(),
+            });
+        }
+        result
+    }
 }
 
 #[cfg(test)]
