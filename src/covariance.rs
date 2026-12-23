@@ -63,9 +63,6 @@ verus! {
         {
             let value_x = x[index];
             let value_y = y[index];
-            if !value_x.is_finite() || !value_y.is_finite() {
-                return None;
-            }
             count += 1.0;
             let difference_x = value_x - mean_x;
             mean_x += difference_x / count;
@@ -74,11 +71,7 @@ verus! {
             index += 1;
         }
         let result = co_moment / (count - 1.0);
-        if result.is_finite() {
-            Some(result)
-        } else {
-            None
-        }
+        Some(result)
     }
 }
 #[cfg(test)]
