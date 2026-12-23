@@ -19,6 +19,7 @@ use std::hash::Hash;
 /// assert_eq!(grouped.get(&0), Some(&vec![20, 40]));
 /// assert_eq!(grouped.get(&1), Some(&vec![10, 30]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn group_by_map<T, K, V, F>(collection: &[T], transform: F) -> HashMap<K, Vec<V>>
 where
     K: Eq + Hash,
@@ -34,6 +35,60 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(T)]
+    #[verifier::reject_recursive_types(K)]
+    #[verifier::reject_recursive_types(V)]
+    pub fn group_by_map<T, K, V, F>(
+        collection: &[T],
+        transform: F,
+    ) -> (result: HashMap<K, Vec<V>>)
+    where
+        K: Eq + Hash,
+        F: Fn(&T) -> (K, V),
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(transform, (&collection[i],)),
+        ensures
+            result.len() as nat <= collection.len() as nat,
+    {
+        let mut result: HashMap<K, Vec<V>> = HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                vstd::std_specs::hash::hash_map_inv(&result),
+                result.len() as nat <= index as nat,
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(transform, (&collection[i],)),
+            decreases collection.len() - index,
+        {
+            let (key, value) = transform(&collection[index]);
+            let group = result.entry(key).or_insert(Vec::new());
+            group.push(value);
+            assert(result.len() as nat <= index as nat + 1);
+            index += 1;
+        }
+
+        assert(index == collection.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
