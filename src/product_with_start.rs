@@ -35,7 +35,7 @@ use vstd::std_specs::ops::MulSpec;
 
 #[cfg(verus_only)]
 verus! {
-    pub spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
+    pub open spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
         values: Seq<T>,
         index: nat,
         accumulator: T,
@@ -45,8 +45,8 @@ verus! {
         if index >= values.len() {
             true
         } else {
-            accumulator.mul_req(values[index as int])
-                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index as int]))
+            accumulator.mul_req(values[index])
+                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index]))
         }
     }
 
@@ -67,7 +67,7 @@ verus! {
                 product_from_valid(values@, index as nat, result),
             decreases length - index,
         {
-            let value = values[index as int];
+            let value = values[index];
             let previous = result;
             result = previous * value;
             assert(result == previous.mul_spec(value));
