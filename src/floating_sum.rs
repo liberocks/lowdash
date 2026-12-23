@@ -108,6 +108,32 @@ verus! {
     }
 
 
+    fn compensated_sum(values: &[f64], scale: f64) -> (result: f64) {
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            if finite_value(value) {
+                let scaled_value = value / scale;
+                let next = sum + scaled_value;
+                if magnitude(sum) >= magnitude(scaled_value) {
+                    compensation += (sum - next) + scaled_value;
+                } else {
+                    compensation += (scaled_value - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        sum + compensation
+    }
 }
 
 #[cfg(test)]
