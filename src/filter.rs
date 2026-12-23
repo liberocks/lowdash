@@ -33,6 +33,7 @@
 /// let result = filter(&people, |p, _| p.age > 30);
 /// assert_eq!(result, vec![&people[2]]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn filter<'a, T, F>(collection: &'a [T], predicate: F) -> Vec<&'a T>
 where
     F: Fn(&'a T, usize) -> bool,
@@ -44,6 +45,40 @@ where
         }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn filter<'a, T, F>(collection: &'a [T], predicate: F) -> (result: Vec<&'a T>)
+    where
+        F: Fn(&'a T, usize) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i], i as usize)),
+        ensures result.len() <= collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<&'a T> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() <= index,
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i], i as usize)),
+            decreases collection.len() - index
+        {
+            if predicate(&collection[index], index) {
+                result.push(&collection[index]);
+            }
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
