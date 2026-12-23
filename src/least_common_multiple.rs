@@ -96,22 +96,13 @@ verus! {
 
             let quotient = result / divisor;
             proof {
-                vstd::arithmetic::div_mod::lemma_fundamental_div_mod(
+                assert(divisor as int <= result as int);
+                assert(divisor as int > 0);
+                vstd::arithmetic::div_mod::lemma_div_non_zero(
                     result as int,
                     divisor as int,
                 );
                 assert(quotient as int == (result as int) / (divisor as int));
-                assert(0 <= (result as int) % (divisor as int));
-                assert((result as int) % (divisor as int) < divisor as int);
-                assert(divisor as int <= result as int);
-                if quotient == 0 {
-                    assert(result as int
-                        == (divisor as int) * (quotient as int)
-                            + (result as int) % (divisor as int));
-                    assert(result as int == (result as int) % (divisor as int));
-                    assert((result as int) < (divisor as int));
-                    assert(false);
-                }
             }
             assert(quotient > 0);
             match quotient.checked_mul(value) {
