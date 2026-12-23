@@ -16,6 +16,7 @@
 /// assert_eq!(sum_products(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]), Some(32.0));
 /// assert_eq!(sum_products(&[], &[]), Some(0.0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn sum_products(p: &[f64], q: &[f64]) -> Option<f64> {
     if p.len() != q.len() {
         return None;
@@ -69,6 +70,7 @@ pub fn sum_products(p: &[f64], q: &[f64]) -> Option<f64> {
     }
 }
 
+#[cfg(not(verus_only))]
 fn compensated_product_sum(p: &[f64], q: &[f64], scale: f64) -> f64 {
     let mut sum = 0.0;
     let mut compensation = 0.0;
@@ -90,6 +92,18 @@ fn compensated_product_sum(p: &[f64], q: &[f64], scale: f64) -> f64 {
     }
 
     sum + compensation
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn finite_value(value: f64) -> bool {
+        value - value == 0.0
+    }
+
+
 }
 
 #[cfg(test)]
