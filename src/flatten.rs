@@ -57,55 +57,40 @@
 ///     ]
 /// );
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verus_verify)]
+fn flatten_slices<T: Clone>(collection: &[&[T]]) -> Vec<T> {
+    let mut outer_index = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    #[cfg_attr(verus_only, verus_spec(invariant outer_index <= collection.len()))]
+    while outer_index < collection.len() {
+        let current = collection[outer_index];
+        let mut inner_index = 0usize;
+        #[cfg_attr(verus_only, verus_spec(invariant inner_index <= current.len()))]
+        while inner_index < current.len() {
+            result.push(current[inner_index].clone());
+            inner_index += 1;
+        }
+        outer_index += 1;
+    }
+    result
+}
+
 #[cfg(not(verus_only))]
 pub fn flatten<T, Slice>(collection: &[Slice]) -> Vec<T>
 where
     Slice: AsRef<[T]>,
     T: Clone,
 {
-    let total_len = collection.iter().map(|slice| slice.as_ref().len()).sum();
-    let mut result = Vec::with_capacity(total_len);
-
-    for slice in collection {
-        result.extend(slice.as_ref().iter().cloned());
-    }
-
-    result
+    let slices: Vec<&[T]> = collection.iter().map(|slice| slice.as_ref()).collect();
+    flatten_slices(&slices)
 }
 
 #[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg(verus_only)]
-verus! {
-
-    pub fn flatten<T, Slice>(collection: &[Slice]) -> (result: Vec<T>)
-    where
-        Slice: AsRef<[T]>,
-        T: Clone,
-    {
-        let mut outer_index = 0usize;
-        let mut result: Vec<T> = Vec::new();
-        while outer_index < collection.len()
-            invariant
-                outer_index <= collection.len(),
-            decreases collection.len() - outer_index
-        {
-            let current = collection[outer_index].as_ref();
-            let mut inner_index = 0usize;
-            while inner_index < current.len()
-                invariant
-                    inner_index <= current.len(),
-                    outer_index < collection.len(),
-            decreases current.len() - inner_index
-            {
-                result.push(current[inner_index].clone());
-                inner_index += 1;
-            }
-            outer_index += 1;
-        }
-        result
-    }
+pub fn flatten<T: Clone>(collection: &[&[T]]) -> Vec<T> {
+    flatten_slices(collection)
 }
 
 #[cfg(test)]
