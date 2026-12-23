@@ -71,7 +71,10 @@ verus! {
         K: std::cmp::Eq + std::hash::Hash,
         V: std::cmp::PartialEq,
     {
-        for (key, item_value) in object {
+        for (key, item_value) in iter: object
+            invariant
+                iter.index() <= iter.seq().len(),
+        {
             if *item_value == value {
                 return Some(key);
             }
