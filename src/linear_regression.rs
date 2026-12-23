@@ -14,6 +14,7 @@
 /// assert!((slope - 2.0).abs() < 1e-12);
 /// assert!((intercept - 1.0).abs() < 1e-12);
 /// ```
+#[cfg(not(verus_only))]
 pub fn linear_regression(x: &[f64], y: &[f64]) -> Option<(f64, f64)> {
     if x.len() < 2 || x.len() != y.len() {
         return None;
@@ -25,7 +26,7 @@ pub fn linear_regression(x: &[f64], y: &[f64]) -> Option<(f64, f64)> {
     let mut sum_xy = 0.0;
 
     for (&value_x, &value_y) in x.iter().zip(y) {
-        if !value_x.is_finite() || !value_y.is_finite() {
+        if value_x - value_x != 0.0 || value_y - value_y != 0.0 {
             return None;
         }
         count += 1.0;
@@ -37,13 +38,72 @@ pub fn linear_regression(x: &[f64], y: &[f64]) -> Option<(f64, f64)> {
         sum_xy += difference_x * (value_y - mean_y);
     }
 
-    if !sum_xx.is_finite() || !sum_xy.is_finite() || sum_xx <= 0.0 {
+    if sum_xx - sum_xx != 0.0 || sum_xy - sum_xy != 0.0 || sum_xx <= 0.0 {
         return None;
     }
 
     let slope = sum_xy / sum_xx;
     let intercept = mean_y - slope * mean_x;
-    (slope.is_finite() && intercept.is_finite()).then_some((slope, intercept))
+    if slope - slope != 0.0 || intercept - intercept != 0.0 {
+        None
+    } else {
+        Some((slope, intercept))
+    }
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn linear_regression(x: &[f64], y: &[f64]) -> (result: Option<(f64, f64)>)
+        ensures
+            result.is_some() ==> x.len() >= 2 && x.len() == y.len(),
+    {
+        if x.len() < 2 || x.len() != y.len() {
+            return None;
+        }
+
+        let mut count = 0.0_f64;
+        let mut mean_x = 0.0_f64;
+        let mut mean_y = 0.0_f64;
+        let mut sum_xx = 0.0_f64;
+        let mut sum_xy = 0.0_f64;
+        let mut index = 0usize;
+
+        while index < x.len()
+            invariant
+                index <= x.len(),
+                x.len() == y.len(),
+            decreases x.len() - index,
+        {
+            let value_x = x[index];
+            let value_y = y[index];
+            if value_x - value_x != 0.0 || value_y - value_y != 0.0 {
+                return None;
+            }
+            count += 1.0;
+            let difference_x = value_x - mean_x;
+            let difference_y = value_y - mean_y;
+            mean_x += difference_x / count;
+            mean_y += difference_y / count;
+            sum_xx += difference_x * (value_x - mean_x);
+            sum_xy += difference_x * (value_y - mean_y);
+            index += 1;
+        }
+
+        if sum_xx - sum_xx != 0.0 || sum_xy - sum_xy != 0.0 || sum_xx <= 0.0 {
+            return None;
+        }
+
+        let slope = sum_xy / sum_xx;
+        let intercept = mean_y - slope * mean_x;
+        if slope - slope != 0.0 || intercept - intercept != 0.0 {
+            None
+        } else {
+            Some((slope, intercept))
+        }
+    }
 }
 
 #[cfg(test)]

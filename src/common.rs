@@ -321,6 +321,7 @@ pub fn random_usize_with_seed(n: usize, seed: u64) -> usize {
 ///
 /// * `usize` - The smallest integer greater than or equal to `log2(n)`.
 #[allow(dead_code)]
+#[cfg(not(verus_only))]
 pub fn ceil_log2(n: usize) -> usize {
     if n <= 1 {
         return 1;
@@ -328,10 +329,36 @@ pub fn ceil_log2(n: usize) -> usize {
     let mut bits = 0;
     let mut value = n - 1;
     while value > 0 {
-        value >>= 1;
+        value /= 2;
         bits += 1;
     }
     bits
+}
+
+#[cfg(verus_only)]
+verus! {
+    pub fn ceil_log2(n: usize) -> (result: usize)
+        ensures
+            n <= 1 ==> result == 1,
+            n > 1 ==> result > 0,
+    {
+        if n <= 1 {
+            return 1;
+        }
+        let mut bits = 0usize;
+        let mut value = n - 1;
+        while value > 0
+            invariant
+                n > 1,
+                bits as nat + value as nat <= n as nat - 1nat,
+                bits > 0 || value > 0,
+            decreases value,
+        {
+            value /= 2;
+            bits += 1;
+        }
+        bits
+    }
 }
 
 /// Generates a pseudo-random `u64` from process, thread, time, and counter data.
