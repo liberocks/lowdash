@@ -23,6 +23,7 @@ use std::collections::HashMap;
 /// assert_eq!(transformed.get("a"), Some(&10));
 /// assert_eq!(transformed.get("b"), Some(&20));
 /// ```
+#[cfg(not(verus_only))]
 pub fn map_values<K, V, R, F>(map: &HashMap<K, V>, iteratee: F) -> HashMap<K, R>
 where
     K: Eq + std::hash::Hash + Clone,
@@ -34,6 +35,38 @@ where
         result.insert(k.clone(), new_value);
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn map_values<K, V, R, F>(map: &HashMap<K, V>, iteratee: F) -> (result: HashMap<K, R>)
+    where
+        K: Eq + std::hash::Hash + Clone,
+        F: Fn(&V, &K) -> R,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(map),
+            forall|value: &V, key: &K| call_requires(iteratee, (value, key)),
+        ensures
+            result.len() <= map.len(),
+    {
+        let mut result: HashMap<K, R> = HashMap::new();
+        for (key, value) in iter: map.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_wf(&result),
+                result.len() <= iter.index(),
+        {
+            assert(call_requires(iteratee, (value, key)));
+            let new_value = iteratee(value, key);
+            result.insert(key.clone(), new_value);
+        }
+        result
+    }
 }
 
 #[cfg(test)]
