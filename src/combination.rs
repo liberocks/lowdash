@@ -17,6 +17,7 @@
 /// // Example: [2, 3]
 /// assert!(result.contains(&vec![2, 3]));
 /// ```
+#[cfg(not(verus_only))]
 pub fn combination<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
     if k == 0 {
         return vec![vec![]];
@@ -56,6 +57,61 @@ pub fn combination<T: Clone>(items: &[T], k: usize) -> Vec<Vec<T>> {
     let mut current = Vec::with_capacity(k);
     backtrack(items, 0, k, &mut current, &mut result);
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn backtrack<T: Clone>(
+        items: &[T],
+        start: usize,
+        k: usize,
+        current: &mut Vec<T>,
+        result: &mut Vec<Vec<T>>,
+        remaining: usize,
+    )
+        requires
+            k <= items.len(),
+            start <= items.len(),
+            current.len() <= k,
+            start <= items.len() - (k - current.len()),
+            remaining == k - current.len(),
+        ensures
+            final(current).len() == old(current).len(),
+        decreases remaining, items.len() - remaining - start,
+    {
+        if remaining == 0 {
+            assert(current.len() == k);
+            result.push(current.clone());
+            return;
+        }
+
+        let end = items.len() - remaining;
+        assert(remaining > 0);
+        assert(end + remaining == items.len());
+        assert(end < items.len());
+        assert(start <= end);
+
+        let original_len = current.len();
+        assert(start < items.len());
+        current.push(items[start].clone());
+        assert(current.len() == original_len + 1);
+        assert(current.len() <= k);
+        assert(k - current.len() == remaining - 1);
+        assert(items.len() - (remaining - 1) == end + 1);
+        assert(start + 1 <= end + 1);
+        backtrack(items, start + 1, k, current, result, remaining - 1);
+        current.pop();
+        assert(current.len() == original_len);
+
+        if start < end {
+            assert(start + 1 <= end);
+            backtrack(items, start + 1, k, current, result, remaining);
+        }
+    }
+
 }
 
 #[cfg(test)]
