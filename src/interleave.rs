@@ -66,89 +66,55 @@
 ///     ]
 /// );
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verus_verify)]
+fn interleave_slices<T: Clone>(collections: &[&[T]]) -> Vec<T> {
+    let mut max_size = 0usize;
+    let mut collection_index = 0usize;
+    #[cfg_attr(verus_only, verus_spec(invariant collection_index <= collections.len()))]
+    while collection_index < collections.len() {
+        let size = collections[collection_index].len();
+        if size > max_size {
+            max_size = size;
+        }
+        collection_index += 1;
+    }
+
+    let mut round = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    #[cfg_attr(verus_only, verus_spec(invariant round <= max_size))]
+    while round < max_size {
+        let mut item_collection_index = 0usize;
+        #[cfg_attr(verus_only, verus_spec(invariant item_collection_index <= collections.len() && round < max_size))]
+        while item_collection_index < collections.len() {
+            let current = collections[item_collection_index];
+            if round < current.len() {
+                result.push(current[round].clone());
+            }
+            item_collection_index += 1;
+        }
+        round += 1;
+    }
+    result
+}
+
 #[cfg(not(verus_only))]
 pub fn interleave<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
     Slice: AsRef<[T]>,
     T: Clone,
 {
-    let (max_size, total_size) =
-        collections
-            .iter()
-            .fold((0, 0), |(max_size, total_size), collection| {
-                let size = collection.as_ref().len();
-                (max_size.max(size), total_size + size)
-            });
-
-    if max_size == 0 {
-        return Vec::new();
-    }
-
-    let mut result = Vec::with_capacity(total_size);
-
-    for i in 0..max_size {
-        for collection in collections {
-            let slice = collection.as_ref();
-            if i < slice.len() {
-                result.push(slice[i].clone());
-            }
-        }
-    }
-
-    result
+    let slices: Vec<&[T]> = collections.iter().map(|collection| collection.as_ref()).collect();
+    interleave_slices(&slices)
 }
 
-
 #[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg(verus_only)]
-verus! {
-
-    pub fn interleave<T, Slice>(collections: &[Slice]) -> (result: Vec<T>)
-    where
-        Slice: AsRef<[T]>,
-        T: Clone,
-    {
-        let mut max_size = 0usize;
-        let mut collection_index = 0usize;
-        while collection_index < collections.len()
-            invariant
-                collection_index <= collections.len(),
-            decreases collections.len() - collection_index
-        {
-            let size = collections[collection_index].as_ref().len();
-            if size > max_size {
-                max_size = size;
-            }
-            collection_index += 1;
-        }
-
-        let mut round = 0usize;
-        let mut result: Vec<T> = Vec::new();
-        while round < max_size
-            invariant
-                round <= max_size,
-            decreases max_size - round
-        {
-            let mut item_collection_index = 0usize;
-            while item_collection_index < collections.len()
-                invariant
-                    item_collection_index <= collections.len(),
-                    round < max_size,
-            decreases collections.len() - item_collection_index
-            {
-                let current = collections[item_collection_index].as_ref();
-                if round < current.len() {
-                    result.push(current[round].clone());
-                }
-                item_collection_index += 1;
-            }
-            round += 1;
-        }
-        result
-    }
+pub fn interleave<T: Clone>(collections: &[&[T]]) -> Vec<T> {
+    interleave_slices(collections)
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
