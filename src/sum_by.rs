@@ -17,6 +17,7 @@ use std::ops::Add;
 /// let result = sum_by(&numbers, |x| x * 2);
 /// assert_eq!(result, 20); // (1*2 + 2*2 + 3*2 + 4*2)
 /// ```
+#[cfg(not(verus_only))]
 pub fn sum_by<T, R, F>(collection: &[T], iteratee: F) -> R
 where
     F: Fn(&T) -> R,
@@ -27,6 +28,77 @@ where
         .fold(R::default(), |acc, item| acc + iteratee(item))
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::AddSpec;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::prophetic]
+    pub open spec fn sum_by_adds_valid<T, R, F>(
+        values: Seq<T>,
+        index: nat,
+        accumulator: R,
+        iteratee: F,
+    ) -> bool
+    where
+        R: AddSpec<Output = R> + Copy,
+        F: Fn(&T) -> R,
+        decreases if index < values.len() { values.len() - index } else { 0 },
+    {
+        if index >= values.len() {
+            true
+        } else {
+            call_requires(iteratee, (&values[index as int],))
+                && forall|mapped: R|
+                    #[trigger] call_ensures(iteratee, (&values[index as int],), mapped)
+                        ==> (accumulator.add_req(mapped)
+                            && sum_by_adds_valid(
+                                values,
+                                index + 1,
+                                accumulator.add_spec(mapped),
+                                iteratee,
+                            ))
+        }
+    }
+
+    pub fn sum_by<T, R, F>(collection: &[T], iteratee: F) -> R
+    where
+        F: Fn(&T) -> R,
+        R: Add<Output = R> + AddSpec<Output = R> + Default + Copy,
+        requires
+            R::obeys_add_spec(),
+            forall|initial: R|
+                call_ensures(R::default, (), initial)
+                    ==> sum_by_adds_valid(collection@, 0, initial, iteratee),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result = R::default();
+        while index < length
+            invariant
+                index <= length,
+                R::obeys_add_spec(),
+                length == collection.len(),
+                sum_by_adds_valid(collection@, index as nat, result, iteratee),
+            decreases length - index,
+        {
+            let item = &collection[index];
+            assert(call_requires(iteratee, (item,)));
+            let value = iteratee(item);
+            assert(call_ensures(iteratee, (item,), value));
+            let previous = result;
+            assert(R::obeys_add_spec());
+            assert(previous.add_req(value));
+            let next = std::ops::Add::add(previous, value);
+            assert(next == previous.add_spec(value));
+            result = next;
+            index += 1;
+        }
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
