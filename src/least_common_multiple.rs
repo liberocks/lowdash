@@ -54,7 +54,7 @@ verus! {
             if values[scan] == 0 {
                 return Some(0);
             }
-            assert(values[scan] > 0);
+            assert(values[scan as int] > 0);
             scan += 1;
         }
 
