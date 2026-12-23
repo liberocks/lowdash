@@ -48,11 +48,13 @@ verus! {
         while scan < values.len()
             invariant
                 scan <= values.len(),
+                forall|i: int| 0 <= i && i < scan ==> values[i] > 0,
             decreases values.len() - scan,
         {
             if values[scan] == 0 {
                 return Some(0);
             }
+            assert(values[scan] > 0);
             scan += 1;
         }
 
@@ -61,29 +63,44 @@ verus! {
         while index < values.len()
             invariant
                 index <= values.len(),
+                result > 0,
+                forall|i: int| 0 <= i && i < values.len() ==> values[i] > 0,
             decreases values.len() - index,
         {
             let value = values[index];
             let mut left = result;
             let mut right = value;
+            if left < right {
+                let smaller = left;
+                left = right;
+                right = smaller;
+            }
+            assert(left >= right);
+            assert(right <= result);
             while right != 0
                 invariant
-                    left > 0 || right > 0,
+                    left >= right,
+                    right <= result,
+                    left <= result || right > 0,
+                    right > 0 ==> left > 0,
                 decreases right,
             {
                 let remainder = left % right;
+                assert(remainder < right);
                 left = right;
                 right = remainder;
             }
+            assert(left <= result);
             assert(left > 0);
             let divisor = left;
 
-            if divisor == 0 {
-                return None;
-            }
             let quotient = result / divisor;
+            assert(quotient > 0);
             match quotient.checked_mul(value) {
-                Some(next) => result = next,
+                Some(next) => {
+                    assert(next > 0);
+                    result = next;
+                },
                 None => return None,
             }
 
