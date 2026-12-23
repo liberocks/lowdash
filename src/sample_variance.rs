@@ -61,6 +61,9 @@ verus! {
             decreases length - index
         {
             let value = values[index];
+            if value - value != 0.0 {
+                return None;
+            }
             count += 1.0;
             let difference_from_mean = value - mean;
             mean += difference_from_mean / count;
@@ -70,6 +73,9 @@ verus! {
         }
 
         let result = sum_squared_differences / (count - 1.0);
+        if result - result != 0.0 {
+            return None;
+        }
         Some(result)
     }
 }
