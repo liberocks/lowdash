@@ -48,7 +48,8 @@ verus! {
     ) -> nat
     where
         K: Eq + std::hash::Hash,
-        prefix <= maps.len(),
+        requires
+            prefix <= maps.len(),
         decreases prefix,
     {
         if prefix == 0 {
