@@ -35,15 +35,14 @@ use vstd::std_specs::ops::MulSpec;
 
 #[cfg(verus_only)]
 verus! {
-    spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
+    pub spec fn product_from_valid<T: MulSpec<Output = T> + Copy>(
         values: Seq<T>,
         index: nat,
         accumulator: T,
     ) -> bool
-        requires index <= values.len(),
-        decreases values.len() - index,
+        decreases if index < values.len() { values.len() - index } else { 0 },
     {
-        if index == values.len() {
+        if index >= values.len() {
             true
         } else {
             accumulator.mul_req(values[index as int])
