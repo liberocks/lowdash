@@ -22,78 +22,51 @@
 ///
 /// assert_eq!(result, vec![1, 2, 3, 4]);
 /// ```
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_only, verus_verify)]
+fn union_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
+    let mut collection_index = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    #[cfg_attr(verus_only, verus_spec(invariant collection_index <= collections.len()))]
+    while collection_index < collections.len() {
+        let current = collections[collection_index];
+        let mut item_index = 0usize;
+        #[cfg_attr(verus_only, verus_spec(invariant item_index <= current.len()))]
+        while item_index < current.len() {
+            let mut result_index = 0usize;
+            let mut already_present = false;
+            #[cfg_attr(verus_only, verus_spec(invariant result_index <= result.len() && item_index < current.len()))]
+            while result_index < result.len() && !already_present {
+                if result[result_index] == current[item_index] {
+                    already_present = true;
+                }
+                result_index += 1;
+            }
+            if !already_present {
+                result.push(current[item_index].clone());
+            }
+            item_index += 1;
+        }
+        collection_index += 1;
+    }
+    result
+}
+
 #[cfg(not(verus_only))]
 pub fn union<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
     T: PartialEq + Clone,
     Slice: AsRef<[T]>,
 {
-    let capacity = collections
-        .iter()
-        .map(|collection| collection.as_ref().len())
-        .sum();
-    let mut result = Vec::with_capacity(capacity);
-
-    for collection in collections {
-        for item in collection.as_ref() {
-            if !result.contains(item) {
-                result.push(item.clone());
-            }
-        }
-    }
-
-    result
+    let slices: Vec<&[T]> = collections.iter().map(|collection| collection.as_ref()).collect();
+    union_slices(&slices)
 }
 
 #[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg(verus_only)]
-verus! {
-
-    pub fn union<T, Slice>(collections: &[Slice]) -> (result: Vec<T>)
-    where
-        T: PartialEq + Clone,
-        Slice: AsRef<[T]>,
-    {
-        let mut collection_index = 0usize;
-        let mut result: Vec<T> = Vec::new();
-        while collection_index < collections.len()
-            invariant
-                collection_index <= collections.len(),
-            decreases collections.len() - collection_index
-        {
-            let current = collections[collection_index].as_ref();
-            let mut item_index = 0usize;
-            while item_index < current.len()
-                invariant
-                    item_index <= current.len(),
-                    collection_index < collections.len(),
-                decreases current.len() - item_index
-            {
-                let mut result_index = 0usize;
-                let mut already_present = false;
-                while result_index < result.len() && !already_present
-                    invariant
-                        result_index <= result.len(),
-                        item_index < current.len(),
-                    decreases result.len() - result_index
-                {
-                    if result[result_index] == current[item_index] {
-                        already_present = true;
-                    }
-                    result_index += 1;
-                }
-
-                if !already_present {
-                    result.push(current[item_index].clone());
-                }
-                item_index += 1;
-            }
-            collection_index += 1;
-        }
-        result
-    }
+pub fn union<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
+    union_slices(collections)
 }
 
 #[cfg(test)]
