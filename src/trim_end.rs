@@ -44,7 +44,7 @@ verus! {
             let mut cut_index = 0usize;
             let mut matches = false;
             while cut_index < cutset.len()
-                invariant cut_index <= cutset.len(), last_index < length, end <= length,
+                invariant cut_index <= cutset.len(), last_index < length, last_index < collection.len(), end <= length,
                 decreases cutset.len() - cut_index
             {
                 if collection[last_index] == cutset[cut_index] {
