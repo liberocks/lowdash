@@ -19,6 +19,7 @@
 ///     vec![vec![1, 2, 3], vec![3, 4, 5]],
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn sliding<T>(collection: &[T], size: usize, step: usize) -> Vec<Vec<T>>
 where
     T: Clone,
@@ -44,6 +45,66 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn sliding<T: Clone>(collection: &[T], size: usize, step: usize) -> (result: Vec<Vec<T>>)
+        requires size > 0, step > 0,
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        if size > length {
+            return Vec::new();
+        }
+
+        let last_start = length - size;
+        let mut start = 0usize;
+        let mut result: Vec<Vec<T>> = Vec::new();
+        loop
+            invariant
+                start <= last_start,
+                result.len() <= start,
+                last_start + size == length,
+                length == collection.len(),
+                size > 0,
+                step > 0,
+            decreases last_start - start
+        {
+            assert(start + size <= length);
+            let mut window: Vec<T> = Vec::new();
+            let mut offset = 0usize;
+            while offset < size
+                invariant
+                    offset <= size,
+                    window.len() == offset,
+                    start + size <= length,
+                    start + offset <= length,
+                    length == collection.len(),
+                decreases size - offset
+            {
+                assert(offset < size);
+                assert(start + offset < length);
+                window.push(collection[start + offset].clone());
+                offset += 1;
+            }
+            result.push(window);
+            assert(result.len() <= start + 1);
+            if step > last_start - start {
+                assert(start + 1 <= length);
+                assert(result.len() <= length);
+                return result;
+            }
+
+            let next_start = start + step;
+            assert(start + 1 <= next_start);
+            assert(next_start <= last_start);
+            assert(result.len() <= next_start);
+            start = next_start;
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
