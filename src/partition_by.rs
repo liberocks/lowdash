@@ -95,6 +95,8 @@ where
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
+#[cfg(verus_only)]
+use vstd::std_specs::cmp::PartialEqSpec;
 
 #[cfg(verus_only)]
 verus! {
