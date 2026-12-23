@@ -33,7 +33,11 @@ pub fn population_standard_deviation(values: &[f64]) -> Option<f64> {
         sum_squared_differences += difference_from_mean * updated_difference;
     }
 
-    let result = (sum_squared_differences / count).sqrt();
+    let variance = sum_squared_differences / count;
+    if !variance.is_finite() || variance < 0.0 {
+        return None;
+    }
+    let result = crate::common::sqrt_nonnegative(variance);
     result.is_finite().then_some(result)
 }
 
@@ -73,10 +77,10 @@ verus! {
         }
 
         let variance = sum_squared_differences / count;
-        if variance - variance != 0.0 {
+        if variance - variance != 0.0 || variance < 0.0 {
             return None;
         }
-        let result = variance.sqrt();
+        let result = crate::common::sqrt_nonnegative(variance);
         if result - result != 0.0 {
             return None;
         }

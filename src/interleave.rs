@@ -145,7 +145,10 @@ where
     Slice: AsRef<[T]>,
     T: Clone,
 {
-    let slices: Vec<&[T]> = collections.iter().map(|collection| collection.as_ref()).collect();
+    let slices: Vec<&[T]> = collections
+        .iter()
+        .map(|collection| collection.as_ref())
+        .collect();
     interleave_slices(&slices)
 }
 

@@ -37,8 +37,8 @@ pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64
         return true;
     }
 
-    if a == f64::INFINITY || a == f64::NEG_INFINITY
-            || b == f64::INFINITY || b == f64::NEG_INFINITY {
+    if a == f64::INFINITY || a == f64::NEG_INFINITY || b == f64::INFINITY || b == f64::NEG_INFINITY
+    {
         return false;
     }
 

@@ -45,9 +45,9 @@ where
 #[cfg(verus_only)]
 use vstd::prelude::*;
 #[cfg(verus_only)]
-use vstd::std_specs::ops::MulSpec;
-#[cfg(verus_only)]
 use vstd::std_specs::convert::FromSpec;
+#[cfg(verus_only)]
+use vstd::std_specs::ops::MulSpec;
 
 #[cfg(verus_only)]
 verus! {

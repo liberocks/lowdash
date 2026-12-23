@@ -14,7 +14,11 @@
 /// ```
 #[cfg(not(verus_only))]
 pub fn standard_deviation(values: &[f64]) -> Option<f64> {
-    crate::sample_variance::sample_variance(values).map(f64::sqrt)
+    let variance = crate::sample_variance::sample_variance(values)?;
+    if !variance.is_finite() || variance < 0.0 {
+        return None;
+    }
+    Some(crate::common::sqrt_nonnegative(variance))
 }
 
 #[cfg(verus_only)]
@@ -24,7 +28,10 @@ use vstd::prelude::*;
 verus! {
     pub fn standard_deviation(values: &[f64]) -> Option<f64> {
         match crate::sample_variance::sample_variance(values) {
-            Some(variance) => Some(variance.sqrt()),
+            Some(variance) if variance - variance == 0.0 && variance >= 0.0 => {
+                Some(crate::common::sqrt_nonnegative(variance))
+            }
+            Some(_) => None,
             None => None,
         }
     }

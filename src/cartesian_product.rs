@@ -78,7 +78,6 @@ fn result_with_capacity<T, U>(left_len: usize, right_len: usize) -> Vec<(T, U)> 
     }
 }
 
-
 #[cfg(verus_only)]
 verus! {
     fn result_with_capacity<T, U>(

@@ -97,7 +97,10 @@ where
     T: PartialEq + Clone,
     Slice: AsRef<[T]>,
 {
-    let slices: Vec<&[T]> = collections.iter().map(|collection| collection.as_ref()).collect();
+    let slices: Vec<&[T]> = collections
+        .iter()
+        .map(|collection| collection.as_ref())
+        .collect();
     union_slices(&slices)
 }
 

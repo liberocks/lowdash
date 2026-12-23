@@ -1,4 +1,5 @@
-/// Converts a string to `camelCase` using word boundaries.
+/// Converts a string to `camelCase` using word boundaries and ASCII case mapping.
+/// Non-ASCII characters are preserved.
 ///
 /// # Arguments
 /// * `str_input` - String to convert.
@@ -29,11 +30,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_uppercase().next().unwrap_or(c);
+            let first = crate::common::ascii_uppercase(c);
             if has_first_character {
                 result.push(first);
             } else {
-                result.extend(first.to_lowercase());
+                result.push(crate::common::ascii_lowercase(first));
                 has_first_character = true;
             }
             in_word = true;
@@ -63,11 +64,11 @@ pub fn camel_case(str_input: &str) -> String {
         if c.is_whitespace() || c == '-' || c == '_' {
             in_word = false;
         } else if !in_word {
-            let first = c.to_uppercase().next().unwrap_or(c);
+            let first = crate::common::ascii_uppercase(c);
             if has_first_character {
                 result.push(first);
             } else {
-                result.extend(first.to_lowercase());
+                result.push(crate::common::ascii_lowercase(first));
                 has_first_character = true;
             }
             in_word = true;
@@ -146,17 +147,10 @@ mod tests {
     }
 
     #[test]
-    fn preserves_unicode_case_expansion_behavior() {
-        for input in ["İSTANBUL", "ßeta", "ὈΔΥΣΣΕΎΣ", "___éclair"] {
-            let pascal = crate::pascal_case::pascal_case(input);
-            let mut chars = pascal.chars();
-            let first = chars.next().expect("sample has a word");
-            let mut expected = String::with_capacity(pascal.len());
-            expected.extend(first.to_lowercase());
-            expected.push_str(chars.as_str());
-
-            assert_eq!(camel_case(input), expected);
-        }
+    fn preserves_non_ascii_characters() {
+        assert_eq!(camel_case("İSTANBUL"), "İSTANBUL");
+        assert_eq!(camel_case("ßeta"), "ßeta");
+        assert_eq!(camel_case("___éclair"), "éclair");
     }
 
     #[test]

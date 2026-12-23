@@ -19,7 +19,6 @@ pub fn char_length(str_input: &str) -> usize {
     str_input.chars().count()
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 

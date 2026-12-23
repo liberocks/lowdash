@@ -28,7 +28,6 @@ where
     map.get(key).cloned().unwrap_or(fallback)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 

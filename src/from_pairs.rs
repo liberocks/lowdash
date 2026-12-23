@@ -44,11 +44,6 @@ use vstd::prelude::*;
 
 #[cfg(verus_only)]
 verus! {
-    #[verifier::reject_recursive_types(K)]
-    #[verifier::reject_recursive_types(V)]
-    #[verifier::external_type_specification]
-    pub struct ExEntry<K, V>(Entry<K, V>);
-
     fn insert_at_most_one<K, V>(map: &mut HashMap<K, V>, key: K, value: V)
     where
         K: std::cmp::Eq + std::hash::Hash,

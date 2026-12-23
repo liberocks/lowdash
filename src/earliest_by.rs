@@ -61,7 +61,9 @@ where
     K: Copy + PartialOrd,
     F: Fn(&T) -> K,
 {
-    if collection.is_empty() { return None; }
+    if collection.is_empty() {
+        return None;
+    }
     let first = collection[0].clone();
     let mut best_time = iteratee(&first);
     let mut best_index = 0usize;
@@ -75,7 +77,11 @@ where
         }
         index += 1;
     }
-    if best_index == 0 { Some(first) } else { Some(collection[best_index].clone()) }
+    if best_index == 0 {
+        Some(first)
+    } else {
+        Some(collection[best_index].clone())
+    }
 }
 
 #[cfg(verus_only)]

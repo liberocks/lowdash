@@ -36,7 +36,6 @@ where
     false
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 

@@ -1,4 +1,5 @@
-/// Converts a string to `PascalCase` using spaces, hyphens, and underscores.
+/// Converts a string to `PascalCase` using word boundaries and ASCII case mapping.
+/// Non-ASCII characters are preserved.
 ///
 /// # Arguments
 /// * `str_input` - String to convert.
@@ -28,7 +29,7 @@ pub fn pascal_case(str_input: &str) -> String {
             in_word = false;
         } else {
             if !in_word {
-                result.push(c.to_uppercase().next().unwrap_or(c));
+                result.push(crate::common::ascii_uppercase(c));
                 in_word = true;
             } else {
                 result.push(c);
@@ -38,7 +39,6 @@ pub fn pascal_case(str_input: &str) -> String {
 
     result
 }
-
 
 #[cfg(verus_only)]
 use vstd::prelude::*;
@@ -58,7 +58,7 @@ pub fn pascal_case(str_input: &str) -> String {
             in_word = false;
         } else {
             if !in_word {
-                result.push(c.to_uppercase().next().unwrap_or(c));
+                result.push(crate::common::ascii_uppercase(c));
                 in_word = true;
             } else {
                 result.push(c);

@@ -42,7 +42,6 @@ where
     }
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
