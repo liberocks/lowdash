@@ -80,6 +80,8 @@ verus! {
                 invariant
                     offset <= separator_length,
                     start + separator_length <= length,
+                    start + offset <= length,
+                    length == collection.len(),
                     separator_length == separator.len(),
                 decreases separator_length - offset
             {
