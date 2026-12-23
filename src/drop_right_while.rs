@@ -33,6 +33,7 @@
 /// let result = drop_right_while(&letters, |&c| c != 'c');
 /// assert_eq!(result, vec!['a', 'b', 'c']);
 /// ```
+#[cfg(not(verus_only))]
 pub fn drop_right_while<T, F>(collection: &[T], predicate: F) -> Vec<T>
 where
     T: Clone,
@@ -43,6 +44,51 @@ where
         i -= 1;
     }
     collection[..i].to_vec()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn drop_right_while<T, F>(collection: &[T], predicate: F) -> (result: Vec<T>)
+    where
+        T: Clone,
+        F: Fn(&T) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i],)),
+        ensures
+            result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut end = length;
+        while end > 0 && predicate(&collection[end - 1])
+            invariant
+                end <= length,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i],)),
+            decreases end
+        {
+            end -= 1;
+        }
+
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < end
+            invariant
+                index <= end,
+                end <= length,
+                length == collection.len(),
+                result.len() == index,
+            decreases end - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
