@@ -46,8 +46,8 @@ verus! {
         if index == values.len() {
             true
         } else {
-            accumulator.mul_req(values[index])
-                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index]))
+            accumulator.mul_req(values[index as int])
+                && product_from_valid(values, index + 1, accumulator.mul_spec(values[index as int]))
         }
     }
 
@@ -68,7 +68,7 @@ verus! {
                 product_from_valid(values@, index as nat, result),
             decreases length - index,
         {
-            let value = values[index];
+            let value = values[index as int];
             let previous = result;
             result = previous * value;
             assert(result == previous.mul_spec(value));
