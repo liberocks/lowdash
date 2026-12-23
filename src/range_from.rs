@@ -19,14 +19,16 @@
 /// let result = range_from(5, -3);
 /// assert_eq!(result, vec![5, 4, 3]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn range_from<T>(start: T, element_num: i32) -> Vec<T>
 where
     T: Copy + std::ops::Add<Output = T> + std::ops::Sub<Output = T> + From<i32>,
 {
-    let length = if element_num < 0 {
-        (-element_num) as usize
+    let wide_element_num = element_num as i64;
+    let length = if wide_element_num < 0 {
+        (-wide_element_num) as usize
     } else {
-        element_num as usize
+        wide_element_num as usize
     };
     let step: T = if element_num < 0 {
         (-1).into()
@@ -36,11 +38,63 @@ where
     let mut result = Vec::with_capacity(length);
     let mut current = start;
 
-    for _ in 0..length {
+    for index in 0..length {
         result.push(current);
-        current = current + step;
+        if index + 1 < length {
+            current = current + step;
+        }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn range_from<T>(start: T, element_num: i32) -> (result: Vec<T>)
+    where
+        T: Copy + std::ops::Add<Output = T> + std::ops::Sub<Output = T> + From<i32>,
+        ensures
+            result.len() == if element_num < 0 {
+                (-(element_num as i64)) as usize
+            } else {
+                element_num as usize
+            },
+    {
+        let wide_element_num = element_num as i64;
+        let length = if wide_element_num < 0 {
+            (-wide_element_num) as usize
+        } else {
+            wide_element_num as usize
+        };
+        assert(length <= i32::MAX as usize + 1);
+
+        let step: T = if element_num < 0 {
+            (-1).into()
+        } else {
+            1.into()
+        };
+        let mut result: Vec<T> = Vec::new();
+        let mut current = start;
+        let mut index = 0usize;
+
+        while index < length
+            invariant
+                index <= length,
+                length <= i32::MAX as usize + 1,
+                result.len() == index,
+            decreases length - index,
+        {
+            result.push(current);
+            index += 1;
+            if index < length {
+                current = current + step;
+            }
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
