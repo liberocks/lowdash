@@ -60,15 +60,14 @@
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg_attr(verus_only, verus_verify)]
+#[cfg(not(verus_only))]
+#[cfg(not(verus_only))]
 fn flatten_slices<T: Clone>(collection: &[&[T]]) -> Vec<T> {
     let mut outer_index = 0usize;
     let mut result: Vec<T> = Vec::new();
-    #[cfg_attr(verus_only, verus_spec(invariant outer_index <= collection.len()))]
     while outer_index < collection.len() {
         let current = collection[outer_index];
         let mut inner_index = 0usize;
-        #[cfg_attr(verus_only, verus_spec(invariant inner_index <= current.len()))]
         while inner_index < current.len() {
             result.push(current[inner_index].clone());
             inner_index += 1;
@@ -78,6 +77,31 @@ fn flatten_slices<T: Clone>(collection: &[&[T]]) -> Vec<T> {
     result
 }
 
+#[cfg(verus_only)]
+verus! {
+fn flatten_slices<T: Clone>(collection: &[&[T]]) -> Vec<T> {
+    let mut outer_index = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    while outer_index < collection.len()
+        invariant
+            outer_index <= collection.len(),
+        decreases (collection.len()) - outer_index,
+    {
+        let current = collection[outer_index];
+        let mut inner_index = 0usize;
+        while inner_index < current.len()
+            invariant
+                inner_index <= current.len(),
+            decreases (current.len()) - inner_index,
+        {
+            result.push(current[inner_index].clone());
+            inner_index += 1;
+        }
+        outer_index += 1;
+    }
+    result
+}
+}
 #[cfg(not(verus_only))]
 pub fn flatten<T, Slice>(collection: &[Slice]) -> Vec<T>
 where
