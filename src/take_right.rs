@@ -1,6 +1,7 @@
 /// Returns the final `n` elements, preserving their original order.
 ///
 /// If `n` is greater than the collection length, returns the whole collection.
+/// The result length is `min(n, collection.len())`.
 ///
 /// **Time Complexity:** O(m), where `m` is the number of returned elements.
 ///
@@ -11,12 +12,41 @@
 /// let numbers = vec![1, 2, 3, 4, 5];
 /// assert_eq!(take_right(&numbers, 3), vec![3, 4, 5]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn take_right<T>(collection: &[T], n: usize) -> Vec<T>
 where
     T: Clone,
 {
     let start = collection.len().saturating_sub(n);
     collection[start..].to_vec()
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn take_right<T>(collection: &[T], n: usize) -> (result: Vec<T>)
+    where
+        T: Clone,
+        ensures result.len() == if n < collection.len() { n } else { collection.len() },
+    {
+        let start = if n < collection.len() { collection.len() - n } else { 0 };
+        let mut index = start;
+        let mut result: Vec<T> = Vec::new();
+
+        while index < collection.len()
+            invariant
+                start <= index <= collection.len(),
+                result.len() == index - start,
+            decreases collection.len() - index
+        {
+            result.push(collection[index].clone());
+            index += 1;
+        }
+
+        result
+    }
 }
 
 #[cfg(test)]
