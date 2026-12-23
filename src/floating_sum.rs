@@ -17,6 +17,7 @@
 /// assert_eq!(floating_sum(&[1.0, 2.0, 3.0]), 6.0);
 /// assert_eq!(floating_sum(&[]), 0.0);
 /// ```
+#[cfg(not(verus_only))]
 pub fn floating_sum(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
@@ -69,6 +70,7 @@ pub fn floating_sum(values: &[f64]) -> f64 {
     }
 }
 
+#[cfg(not(verus_only))]
 fn compensated_sum(values: &[f64], scale: f64) -> f64 {
     let mut sum = 0.0;
     let mut compensation = 0.0;
@@ -89,6 +91,18 @@ fn compensated_sum(values: &[f64], scale: f64) -> f64 {
     }
 
     sum + compensation
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn finite_value(value: f64) -> bool {
+        value - value == 0.0
+    }
+
+
 }
 
 #[cfg(test)]
