@@ -20,6 +20,7 @@
 /// assert_eq!(least_common_multiple(&[]), Some(1));
 /// assert_eq!(least_common_multiple(&[0, 12]), Some(0));
 /// ```
+#[cfg(not(verus_only))]
 pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
     if values.contains(&0) {
         return Some(0);
@@ -28,12 +29,70 @@ pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
     let mut result = 1_u64;
     for &value in values {
         let divisor = crate::greatest_common_divisor(&[result, value]);
+        if divisor == 0 {
+            return None;
+        }
         result = (result / divisor).checked_mul(value)?;
     }
 
     Some(result)
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn least_common_multiple(values: &[u64]) -> Option<u64> {
+        let mut scan = 0usize;
+        while scan < values.len()
+            invariant
+                scan <= values.len(),
+            decreases values.len() - scan,
+        {
+            if values[scan] == 0 {
+                return Some(0);
+            }
+            scan += 1;
+        }
+
+        let mut result = 1u64;
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            let mut left = result;
+            let mut right = value;
+            while right != 0
+                invariant
+                    left > 0 || right > 0,
+                decreases right,
+            {
+                let remainder = left % right;
+                left = right;
+                right = remainder;
+            }
+            assert(left > 0);
+            let divisor = left;
+
+            if divisor == 0 {
+                return None;
+            }
+            let quotient = result / divisor;
+            match quotient.checked_mul(value) {
+                Some(next) => result = next,
+                None => return None,
+            }
+
+            index += 1;
+        }
+
+        Some(result)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
