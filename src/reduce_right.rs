@@ -71,7 +71,7 @@ verus! {
         requires
             forall|acc: R, i: int|
                 0 <= i && i < collection.len()
-                    ==> call_requires(accumulator, (acc, &collection[i], i as usize)),
+                    ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
     {
         let mut acc = initial;
         let mut index = collection.len();
@@ -80,7 +80,7 @@ verus! {
                 index <= collection.len(),
                 forall|acc: R, i: int|
                     0 <= i && i < collection.len()
-                        ==> call_requires(accumulator, (acc, &collection[i], i as usize)),
+                        ==> #[trigger] call_requires(accumulator, (acc, &collection[i], i as usize)),
             decreases index,
         {
             let item_index = index - 1;
