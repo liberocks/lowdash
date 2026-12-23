@@ -66,11 +66,11 @@ use vstd::prelude::*;
 #[cfg(verus_only)]
 verus! {
     fn finite_value(value: f64) -> bool {
-        value == value && value != f64::INFINITY && value != f64::NEG_INFINITY
+        value - value == 0.0
     }
 
     fn magnitude(value: f64) -> f64 {
-        if value < 0.0 { -value } else { value }
+        if value < 0.0 { 0.0 - value } else { value }
     }
 
     pub fn weighted_mean(
