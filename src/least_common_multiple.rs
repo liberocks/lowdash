@@ -109,7 +109,7 @@ verus! {
                         == (quotient as int) * (divisor as int)
                             + (result as int) % (divisor as int));
                     assert(result as int == (result as int) % (divisor as int));
-                    assert(result as int < divisor as int);
+                    assert((result as int) < (divisor as int));
                     assert(false);
                 }
             }
