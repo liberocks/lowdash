@@ -15,6 +15,7 @@
 /// assert_eq!(camel_case("lorem_ipsum"), "loremIpsum");
 /// assert_eq!(camel_case("FooBarBazHello"), "fooBarBazHello");
 /// ```
+#[cfg(not(verus_only))]
 pub fn camel_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -42,6 +43,42 @@ pub fn camel_case(str_input: &str) -> String {
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+pub fn camel_case(str_input: &str) -> String {
+    if str_input.is_empty() {
+        return String::new();
+    }
+
+    let mut result = String::new();
+    let mut in_word = false;
+    let mut has_first_character = false;
+
+    for c in str_input.chars() {
+        if c.is_whitespace() || c == '-' || c == '_' {
+            in_word = false;
+        } else if !in_word {
+            let first = c.to_uppercase().next().unwrap_or(c);
+            if has_first_character {
+                result.push(first);
+            } else {
+                result.extend(first.to_lowercase());
+                has_first_character = true;
+            }
+            in_word = true;
+        } else {
+            result.push(c);
+        }
+    }
+
+    result
+}
+
 }
 
 #[cfg(test)]
