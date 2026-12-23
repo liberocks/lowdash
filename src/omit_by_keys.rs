@@ -24,13 +24,14 @@
 /// assert!(result.contains_key("c"));
 /// assert!(!result.contains_key("b"));
 /// ```
+#[cfg(not(verus_only))]
 pub fn omit_by_keys<K, V>(
     map: &std::collections::HashMap<K, V>,
     keys: &[K],
 ) -> std::collections::HashMap<K, V>
 where
     K: std::cmp::Eq + std::hash::Hash + Clone,
-    V: Clone,
+    V: Clone
 {
     let mut result = map.clone();
     for key in keys {
@@ -39,6 +40,101 @@ where
     result
 }
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn insert_at_most_one<K, V>(
+        result: &mut std::collections::HashMap<K, V>,
+        key: K,
+        value: V,
+    )
+    where
+        K: std::cmp::Eq + std::hash::Hash,
+        requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_inv(result),
+        ensures
+            vstd::std_specs::hash::hash_map_inv(final(result)),
+            final(result).len() <= old(result).len() + 1,
+    {
+        let _previous = result.insert(key, value);
+        proof {
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            broadcast use vstd::map::group_map_lemmas;
+            broadcast use vstd::set::group_set_lemmas;
+            reveal(vstd::std_specs::hash::hash_map_insert_ensures);
+            assert forall|inserted_key: K, inserted_value: V|
+                old(result)@.insert(inserted_key, inserted_value).len() <= old(result)@.len() + 1 by {
+                vstd::map::lemma_map_insert_domain(old(result)@, inserted_key, inserted_value);
+                vstd::set::lemma_set_insert_len(old(result)@.dom(), inserted_key);
+            }
+            assert(final(result)@.len() <= old(result)@.len() + 1);
+            assert(final(result).len() <= old(result).len() + 1);
+        }
+    }
+
+    #[verifier::loop_isolation(false)]
+    #[verifier::reject_recursive_types(K)]
+    #[verifier::reject_recursive_types(V)]
+    pub fn omit_by_keys<K, V>(
+    map: &std::collections::HashMap<K, V>,
+    keys: &[K],
+) -> std::collections::HashMap<K, V>
+where
+    K: std::cmp::Eq + std::hash::Hash + Clone,
+    V: Clone
+        , requires
+            vstd::std_specs::hash::obeys_key_model::<K>(),
+            vstd::std_specs::hash::builds_valid_hashers::<std::collections::hash_map::RandomState>(),
+            vstd::std_specs::hash::hash_map_wf(map),
+        ensures
+            result.len() <= map.len(),
+    {
+        let mut result: std::collections::HashMap<K, V> = std::collections::HashMap::new();
+        proof {
+            reveal(vstd::std_specs::hash::hash_map_inv);
+            broadcast use vstd::std_specs::hash::group_hash_axioms;
+            assert(vstd::std_specs::hash::hash_map_inv(&result));
+        }
+
+        let mut processed = 0usize;
+        for (key, value) in iter: map.iter()
+            invariant
+                vstd::std_specs::hash::hash_map_inv(&result),
+                processed == iter.index(),
+                iter.seq().len() == map.len(),
+                processed <= map.len(),
+                result.len() as nat <= processed as nat,
+        {
+            let mut key_index = 0usize;
+            let mut found = false;
+            while key_index < keys.len()
+                invariant
+                    key_index <= keys.len(),
+                decreases keys.len() - key_index,
+            {
+                if &keys[key_index] == key {
+                    found = true;
+                    break;
+                }
+                key_index += 1;
+            }
+
+            if !found {
+                insert_at_most_one(&mut result, key.clone(), value.clone());
+            }
+            assert(result.len() as nat <= processed as nat + 1);
+            processed += 1;
+        }
+
+        assert(processed == map.len());
+        assert(result.len() <= map.len());
+        result
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
