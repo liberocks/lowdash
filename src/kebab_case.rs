@@ -16,6 +16,7 @@
 /// assert_eq!(kebab_case("FooBarBazHello"), "foo-bar-baz-hello");
 /// assert_eq!(kebab_case("helloWorld"), "hello-world");
 /// ```
+#[cfg(not(verus_only))]
 pub fn kebab_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -25,6 +26,19 @@ pub fn kebab_case(str_input: &str) -> String {
         kebab_case_ascii(str_input)
     } else {
         kebab_case_unicode(str_input)
+    }
+}
+
+#[cfg(verus_only)]
+verus! {
+    pub fn kebab_case(str_input: &str) -> (result: String)
+        requires
+            forall|i: int| 0 <= i < str_input@.len()
+                ==> (str_input@[i] as u32) <= 127u32,
+        ensures
+            result@ == kebab_case_ascii_state(str_input@, str_input@.len()).0,
+    {
+        kebab_case_ascii(str_input)
     }
 }
 
