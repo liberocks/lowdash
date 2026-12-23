@@ -60,14 +60,16 @@ verus! {
 
         let k = k.min(n - k);
         assert(k <= n);
+        assert(k < u64::MAX);
         let mut result = 1_u128;
 
         for i in iter: 1..=k
             invariant
                 k <= n,
-                i <= k,
+                i <= k + 1,
         {
             assert(i >= 1);
+            assert(i <= k);
             assert(i <= n);
             let mut numerator = (n - i + 1) as u128;
             let mut denominator = i as u128;
