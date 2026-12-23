@@ -109,6 +109,36 @@ verus! {
     }
 
 
+    fn compensated_product_sum(p: &[f64], q: &[f64], scale: f64) -> (result: f64)
+        requires
+            p.len() == q.len(),
+    {
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < p.len()
+            invariant
+                index <= p.len(),
+                p.len() == q.len(),
+            decreases p.len() - index,
+        {
+            let product = p[index] * q[index];
+            if finite_value(product) {
+                let scaled_product = product / scale;
+                let next = sum + scaled_product;
+                if magnitude(sum) >= magnitude(scaled_product) {
+                    compensation += (sum - next) + scaled_product;
+                } else {
+                    compensation += (scaled_product - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        sum + compensation
+    }
 }
 
 #[cfg(test)]
