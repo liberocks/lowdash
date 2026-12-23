@@ -13,6 +13,7 @@
 /// let numbers = [1, 2, 3];
 /// assert_eq!(scan(&numbers, |sum, number, _| sum + number, 0), vec![1, 3, 6]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn scan<T, R, F>(collection: &[T], mut accumulator: F, initial: R) -> Vec<R>
 where
     R: Clone,
@@ -27,6 +28,43 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    #[verifier::loop_isolation(false)]
+    pub fn scan<T, R, F>(collection: &[T], mut accumulator: F, initial: R) -> (result: Vec<R>)
+    where
+        R: Clone,
+        F: FnMut(R, &T, usize) -> R,
+        requires
+            forall|current: R, item: &T, index: usize|
+                call_requires(accumulator, (current, item, index)),
+        ensures
+            result.len() == collection.len(),
+    {
+        let mut current = initial;
+        let mut result: Vec<R> = Vec::new();
+        let mut index = 0usize;
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+                forall|current: R, item: &T, callback_index: usize|
+                    call_requires(accumulator, (current, item, callback_index)),
+            decreases collection.len() - index,
+        {
+            assert(index < collection.len());
+            assert(call_requires(accumulator, (current, &collection[index as int], index)));
+            current = accumulator(current, &collection[index], index);
+            result.push(current.clone());
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
