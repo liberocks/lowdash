@@ -75,6 +75,7 @@ verus! {
     }
 }
 
+#[cfg(not(verus_only))]
 fn cancel_denominator(result: u128, denominator: &mut u128) -> Option<u128> {
     let common = greatest_common_divisor(result, *denominator);
     let result = result.checked_div(common)?;
@@ -85,6 +86,28 @@ fn cancel_denominator(result: u128, denominator: &mut u128) -> Option<u128> {
     }
 
     Some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn cancel_denominator(result: u128, denominator: &mut u128) -> Option<u128> {
+        let common = greatest_common_divisor(result, *denominator);
+        if common == 0 {
+            return None;
+        }
+        let result = result.checked_div(common)?;
+        assert(common > 0);
+        *denominator /= common;
+
+        if *denominator != 1 {
+            return None;
+        }
+
+        Some(result)
+    }
 }
 
 #[cfg(test)]
