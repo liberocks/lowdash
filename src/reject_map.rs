@@ -78,7 +78,9 @@ verus! {
     where
         F: FnMut(&T, usize) -> (R, bool),
         requires
-            forall|item: &T, index: usize| call_requires(callback, (item, index)),
+            forall|i: int|
+                0 <= i && i < collection.len()
+                    ==> call_requires(callback, (&collection[i], i as usize)),
         ensures
             result.len() <= collection.len(),
     {
@@ -88,6 +90,9 @@ verus! {
             invariant
                 index <= collection.len(),
                 result.len() <= index,
+                forall|i: int|
+                    0 <= i && i < collection.len()
+                        ==> call_requires(callback, (&collection[i], i as usize)),
             decreases collection.len() - index,
         {
             assert(index < collection.len());
