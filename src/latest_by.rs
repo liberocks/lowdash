@@ -1,4 +1,7 @@
-#[cfg(not(verus_only))]\nuse std::time::SystemTime;\n\n/// Returns the item with the latest time from `iteratee`.
+#[cfg(not(verus_only))]
+use std::time::SystemTime;
+
+/// Returns the item with the latest time from `iteratee`.
 /// Returns `T::default()` when the collection is empty.
 ///
 /// # Arguments
@@ -44,33 +47,22 @@
 ///     },
 /// ];
 ///
-/// let latest_record = latest_by(&records, |r| r.ti#[cfg(verus_only)]
-use vstd::prelude::*;
-
-#[cfg_attr(verus_only, verus_verify)]
-#[cfg_attr(
-    verus_only,
-    verus_spec(requires
-        forall|i: int| 0 <= i < collection.len()
-            ==> call_requires(iteratee, (&collection[i],))
-    )
-)]
+/// let latest_record = latest_by(&records, |r| r.timestamp);
+/// assert_eq!(latest_record.id, 2);
+/// ```
+#[cfg(not(verus_only))]
 fn latest_by_impl<T, K, F>(collection: &[T], iteratee: F) -> T
 where
     T: Clone + Default,
     K: Copy + PartialOrd,
     F: Fn(&T) -> K,
 {
-    if collection.is_empty() {
-        return T::default();
-    }
-
+    if collection.is_empty() { return T::default(); }
     let first = collection[0].clone();
-    let mut best_time = iteratee(&collection[0]);
+    let mut best_time = iteratee(&first);
     let mut best_index = 0usize;
     let length = collection.len();
     let mut index = 1usize;
-    #[cfg_attr(verus_only, verus_spec(invariant 1 <= index && index <= length))]
     while index < length {
         let current_time = iteratee(&collection[index]);
         if current_time > best_time {
@@ -79,11 +71,53 @@ where
         }
         index += 1;
     }
+    if best_index == 0 { first } else { collection[best_index].clone() }
+}
 
-    if best_index == 0 {
-        first
-    } else {
-        collection[best_index].clone()
+#[cfg(verus_only)]
+verus! {
+    fn latest_by_impl<T, K, F>(collection: &[T], iteratee: F) -> T
+    where
+        T: Clone + Default,
+        K: Copy + PartialOrd,
+        F: Fn(&T) -> K,
+        requires
+            forall|value: &T| #[trigger] call_requires(iteratee, (value,)),
+    {
+        if collection.is_empty() { return T::default(); }
+        let first = collection[0].clone();
+        let mut best_time = iteratee(&first);
+        let mut best_index = 0usize;
+        let length = collection.len();
+        let mut index = 1usize;
+        while index < length
+            invariant
+                1 <= index,
+                index <= length,
+                best_index < index,
+                length == collection.len(),
+                forall|value: &T| #[trigger] call_requires(iteratee, (value,)),
+            decreases length - index,
+        {
+            let current_time = iteratee(&collection[index]);
+            if current_time > best_time {
+                best_index = index;
+                best_time = current_time;
+            }
+            index += 1;
+        }
+        if best_index == 0 { first } else { collection[best_index].clone() }
+    }
+
+    pub fn latest_by<T, K, F>(collection: &[T], iteratee: F) -> T
+    where
+        T: Clone + Default,
+        K: Copy + PartialOrd,
+        F: Fn(&T) -> K,
+        requires
+            forall|value: &T| #[trigger] call_requires(iteratee, (value,)),
+    {
+        latest_by_impl(collection, iteratee)
     }
 }
 
@@ -97,19 +131,7 @@ where
 }
 
 #[cfg(verus_only)]
-pub fn latest_by<T, K, F>(collection: &[T], iteratee: F) -> T
-where
-    T: Clone + Default,
-    K: Copy + PartialOrd,
-    F: Fn(&T) -> K,
-{
-    latest_by_impl(collection, iteratee)
-}
-
-     collection[best_index].clone()
-        }
-    }
-}
+use vstd::prelude::*;
 
 #[cfg(test)]
 mod tests {
