@@ -56,11 +56,42 @@ use crate::replace;
 ///     ]
 /// );
 /// ```
+#[cfg(not(verus_only))]
 pub fn replace_all<T>(collection: &[T], old: T, new: T) -> Vec<T>
 where
     T: PartialEq + Clone,
 {
     replace(collection, old, new, usize::MAX)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn replace_all<T>(collection: &[T], old: T, new: T) -> (result: Vec<T>)
+    where
+        T: PartialEq + Clone,
+        ensures
+            result.len() == collection.len(),
+    {
+        let mut index = 0usize;
+        let mut result: Vec<T> = Vec::new();
+        while index < collection.len()
+            invariant
+                index <= collection.len(),
+                result.len() == index,
+            decreases collection.len() - index
+        {
+            if collection[index] == old {
+                result.push(new.clone());
+            } else {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
