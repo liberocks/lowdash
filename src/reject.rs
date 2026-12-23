@@ -14,6 +14,7 @@
 /// let result = reject(&numbers, |x, _| *x % 2 == 0);
 /// assert_eq!(result, vec![&1, &3, &5]);
 /// ```
+#[cfg(not(verus_only))]
 pub fn reject<'a, T, F>(collection: &'a [T], predicate: F) -> Vec<&'a T>
 where
     F: Fn(&'a T, usize) -> bool,
@@ -25,6 +26,40 @@ where
         }
     }
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn reject<'a, T, F>(collection: &'a [T], predicate: F) -> (result: Vec<&'a T>)
+    where
+        F: Fn(&'a T, usize) -> bool,
+        requires
+            forall|i: int| 0 <= i < collection.len()
+                ==> call_requires(predicate, (&collection[i], i as usize)),
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut index = 0usize;
+        let mut result: Vec<&'a T> = Vec::new();
+        while index < length
+            invariant
+                index <= length,
+                result.len() <= index,
+                length == collection.len(),
+                forall|i: int| 0 <= i < collection.len()
+                    ==> call_requires(predicate, (&collection[i], i as usize)),
+            decreases length - index
+        {
+            if !predicate(&collection[index], index) {
+                result.push(&collection[index]);
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
