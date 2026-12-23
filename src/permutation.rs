@@ -69,54 +69,46 @@ verus! {
         buffer: &mut Vec<T>,
         used: &mut Vec<bool>,
         result: &mut Vec<Vec<T>>,
+        remaining: usize,
+        index: usize,
     )
         requires
             k <= items.len(),
             buffer.len() <= k,
             used.len() == items.len(),
+            remaining == k - buffer.len(),
+            index <= items.len(),
         ensures
             final(buffer).len() == old(buffer).len(),
             final(used)@ == old(used)@,
-        decreases k - buffer.len(),
+        decreases remaining, items.len() - index,
     {
-        if buffer.len() == k {
+        if remaining == 0 {
+            assert(buffer.len() == k);
             result.push(buffer.clone());
             return;
         }
 
-        let original_buffer_len = buffer.len();
-        let ghost original_used = used@;
-        let mut index = 0usize;
-        while index < items.len()
-            invariant
-                index <= items.len(),
-                buffer.len() == original_buffer_len,
-                original_buffer_len < k,
-                k <= items.len(),
-                used.len() == items.len(),
-                used@ == original_used,
-            decreases items.len() - index,
-        {
-            if used[index] {
-                index += 1;
-                continue;
-            }
+        if index == items.len() {
+            return;
+        }
 
+        if used[index] {
+            backtrack(items, k, buffer, used, result, remaining, index + 1);
+        } else {
+            let original_buffer_len = buffer.len();
+            let ghost original_used = used@;
             used[index] = true;
-            assert(buffer.len() == original_buffer_len);
-            assert(buffer.len() < k);
             buffer.push(items[index].clone());
             assert(buffer.len() == original_buffer_len + 1);
             assert(buffer.len() <= k);
-            assert(k <= items.len());
-            assert(used.len() == items.len());
-            assert(k - buffer.len() < k - original_buffer_len);
-            backtrack(items, k, buffer, used, result);
+            assert(k - buffer.len() == remaining - 1);
+            backtrack(items, k, buffer, used, result, remaining - 1, 0);
             buffer.pop();
             used[index] = false;
             assert(buffer.len() == original_buffer_len);
             assert(used@ == original_used);
-            index += 1;
+            backtrack(items, k, buffer, used, result, remaining, index + 1);
         }
     }
 
@@ -138,7 +130,7 @@ verus! {
         let mut buffer: Vec<T> = Vec::new();
         let mut used: Vec<bool> = vec![false; items.len()];
         let mut result: Vec<Vec<T>> = Vec::new();
-        backtrack(items, k, &mut buffer, &mut used, &mut result);
+        backtrack(items, k, &mut buffer, &mut used, &mut result, k, 0);
         result
     }
 }
