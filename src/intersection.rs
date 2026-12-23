@@ -111,6 +111,8 @@ fn intersection_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
                     collection_index <= collections.len() && item_index < first.len(),
                 decreases collections.len() - collection_index,
             {
+                assert(collection_index < collections.len());
+                assert(item_index < first.len());
                 let current = collections[collection_index];
                 let mut current_index = 0usize;
                 let mut found = false;
