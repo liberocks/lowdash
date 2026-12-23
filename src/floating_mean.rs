@@ -55,7 +55,9 @@ verus! {
         {
             let value = values[index];
             let next = sum + value;
-            if sum.abs() >= value.abs() {
+            let sum_magnitude = if sum < 0.0 { -sum } else { sum };
+            let value_magnitude = if value < 0.0 { -value } else { value };
+            if sum_magnitude >= value_magnitude {
                 compensation += (sum - next) + value;
             } else {
                 compensation += (value - next) + sum;
