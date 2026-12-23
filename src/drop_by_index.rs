@@ -34,6 +34,7 @@
 /// let result = drop_by_index(&letters, &[0, -1]);
 /// assert_eq!(result, vec!['b', 'c', 'd']);
 /// ```
+#[cfg(not(verus_only))]
 pub fn drop_by_index<T>(collection: &[T], indexes: &[isize]) -> Vec<T>
 where
     T: Clone,
@@ -72,6 +73,70 @@ where
     }
 
     result
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn drop_by_index<T: Clone>(collection: &[T], indexes: &[isize]) -> (result: Vec<T>)
+        ensures result.len() <= collection.len(),
+    {
+        let length = collection.len();
+        let mut result: Vec<T> = Vec::new();
+        if length > isize::MAX as usize {
+            let mut index = 0usize;
+            while index < length
+                invariant index <= length, length == collection.len(), result.len() <= index,
+                decreases length - index
+            {
+                result.push(collection[index].clone());
+                index += 1;
+            }
+            return result;
+        }
+
+        let mut index = 0usize;
+        while index < length
+            invariant
+                index <= length,
+                result.len() <= index,
+                length == collection.len(),
+            decreases length - index
+        {
+            let mut index_cursor = 0usize;
+            let mut skip = false;
+            while index_cursor < indexes.len()
+                invariant
+                    index_cursor <= indexes.len(),
+                    index < length,
+                    length == collection.len(),
+                decreases indexes.len() - index_cursor
+            {
+                let requested = indexes[index_cursor];
+                if requested < 0 {
+                    let offset = (-(requested + 1)) as usize + 1;
+                    if offset <= length && index == length - offset {
+                        skip = true;
+                        break;
+                    }
+                } else {
+                    let target = requested as usize;
+                    if target < length && index == target {
+                        skip = true;
+                        break;
+                    }
+                }
+                index_cursor += 1;
+            }
+            if !skip {
+                result.push(collection[index].clone());
+            }
+            index += 1;
+        }
+        result
+    }
 }
 
 #[cfg(test)]
