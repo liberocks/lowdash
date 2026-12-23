@@ -57,7 +57,6 @@ pub fn is_floats<T: 'static>() -> bool {
     TypeId::of::<T>() == TypeId::of::<f32>() || TypeId::of::<T>() == TypeId::of::<f64>()
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
