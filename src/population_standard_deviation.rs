@@ -37,7 +37,6 @@ pub fn population_standard_deviation(values: &[f64]) -> Option<f64> {
     result.is_finite().then_some(result)
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
