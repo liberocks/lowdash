@@ -99,11 +99,11 @@ use vstd::prelude::*;
 #[cfg(verus_only)]
 verus! {
     fn finite_value(value: f64) -> bool {
-        value == value && value != f64::INFINITY && value != f64::NEG_INFINITY
+        value - value == 0.0
     }
 
     fn magnitude(value: f64) -> f64 {
-        if value < 0.0 { -value } else { value }
+        if value < 0.0 { 0.0 - value } else { value }
     }
 
     pub fn floating_sum(values: &[f64]) -> (result: f64)
@@ -130,9 +130,9 @@ verus! {
             if value != value {
                 return f64::NAN;
             }
-            if value == f64::INFINITY {
+            if value > 0.0 && !finite_value(value) {
                 has_positive_infinity = true;
-            } else if value == f64::NEG_INFINITY {
+            } else if value < 0.0 && !finite_value(value) {
                 has_negative_infinity = true;
             } else {
                 let magnitude = magnitude(value);
