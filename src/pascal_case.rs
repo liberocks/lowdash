@@ -14,6 +14,7 @@
 /// assert_eq!(pascal_case("foo-bar"), "FooBar");
 /// assert_eq!(pascal_case("lorem_ipsum"), "LoremIpsum");
 /// ```
+#[cfg(not(verus_only))]
 pub fn pascal_case(str_input: &str) -> String {
     if str_input.is_empty() {
         return String::new();
@@ -36,6 +37,38 @@ pub fn pascal_case(str_input: &str) -> String {
     }
 
     result
+}
+
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+pub fn pascal_case(str_input: &str) -> String {
+    if str_input.is_empty() {
+        return String::new();
+    }
+
+    let mut result = String::new();
+    let mut in_word = false;
+
+    for c in str_input.chars() {
+        if c.is_whitespace() || c == '-' || c == '_' {
+            in_word = false;
+        } else {
+            if !in_word {
+                result.push(c.to_uppercase().next().unwrap_or(c));
+                in_word = true;
+            } else {
+                result.push(c);
+            }
+        }
+    }
+
+    result
+}
+
 }
 
 #[cfg(test)]
