@@ -19,6 +19,7 @@
 /// assert!(is_close(0.0, 1.0e-9, 0.0, 1.0e-8));
 /// assert!(!is_close(0.0, 1.0, 0.0, 1.0e-8));
 /// ```
+#[cfg(not(verus_only))]
 pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64) -> bool {
     if !relative_tolerance.is_finite()
         || !absolute_tolerance.is_finite()
@@ -28,7 +29,7 @@ pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64
         return false;
     }
 
-    if a.is_nan() || b.is_nan() {
+    if a != a || b != b {
         return false;
     }
 
@@ -36,7 +37,8 @@ pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64
         return true;
     }
 
-    if a.is_infinite() || b.is_infinite() {
+    if a == f64::INFINITY || a == f64::NEG_INFINITY
+            || b == f64::INFINITY || b == f64::NEG_INFINITY {
         return false;
     }
 
@@ -45,6 +47,44 @@ pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64
     let tolerance = (relative_tolerance * scale).max(absolute_tolerance);
 
     difference <= tolerance
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn is_close(a: f64, b: f64, relative_tolerance: f64, absolute_tolerance: f64) -> bool {
+        // x - x is zero exactly for finite f64 values; it is NaN for NaN and infinity.
+        if relative_tolerance < 0.0
+            || absolute_tolerance < 0.0
+            || relative_tolerance - relative_tolerance != 0.0
+            || absolute_tolerance - absolute_tolerance != 0.0
+        {
+            return false;
+        }
+
+        // Preserve equality for matching infinities and signed zero.
+        if a == b {
+            return true;
+        }
+        if a - a != 0.0 || b - b != 0.0 {
+            return false;
+        }
+
+        let raw_difference = a - b;
+        let difference = if raw_difference < 0.0 { 0.0 - raw_difference } else { raw_difference };
+        let abs_a = if a < 0.0 { 0.0 - a } else { a };
+        let abs_b = if b < 0.0 { 0.0 - b } else { b };
+        let scale = if abs_a > abs_b { abs_a } else { abs_b };
+        let relative_bound = relative_tolerance * scale;
+        let tolerance = if relative_bound > absolute_tolerance {
+            relative_bound
+        } else {
+            absolute_tolerance
+        };
+        difference <= tolerance
+    }
 }
 
 #[cfg(test)]
