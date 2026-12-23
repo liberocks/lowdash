@@ -45,7 +45,6 @@ pub fn camel_case(str_input: &str) -> String {
     result
 }
 
-
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
