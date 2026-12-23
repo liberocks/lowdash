@@ -103,11 +103,88 @@ verus! {
         value - value == 0.0
     }
 
-
     fn magnitude(value: f64) -> f64 {
         if value < 0.0 { 0.0 - value } else { value }
     }
 
+    pub fn sum_products(p: &[f64], q: &[f64]) -> (result: Option<f64>)
+        ensures
+            p.len() != q.len() ==> match result {
+                None => true,
+                Some(_) => false,
+            },
+            p.len() == 0 && q.len() == 0 ==> match result {
+                Some(value) => value == 0.0_f64,
+                None => false,
+            },
+    {
+        if p.len() != q.len() {
+            return None;
+        }
+        if p.len() == 0 {
+            return Some(0.0);
+        }
+
+        let mut positive_infinity = 0.0_f64;
+        let mut negative_infinity = 0.0_f64;
+        let mut has_positive_infinity = false;
+        let mut has_negative_infinity = false;
+        let mut maximum_magnitude = 0.0_f64;
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < p.len()
+            invariant
+                index <= p.len(),
+                p.len() == q.len(),
+            decreases p.len() - index,
+        {
+            let product = p[index] * q[index];
+            if product != product {
+                return Some(product);
+            }
+            if product > 0.0 && !finite_value(product) {
+                positive_infinity = product;
+                has_positive_infinity = true;
+            } else if product < 0.0 && !finite_value(product) {
+                negative_infinity = product;
+                has_negative_infinity = true;
+            } else {
+                let product_magnitude = magnitude(product);
+                if product_magnitude > maximum_magnitude {
+                    maximum_magnitude = product_magnitude;
+                }
+                let next = sum + product;
+                if magnitude(sum) >= magnitude(product) {
+                    compensation += (sum - next) + product;
+                } else {
+                    compensation += (product - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        if has_positive_infinity && has_negative_infinity {
+            return Some(positive_infinity - positive_infinity);
+        }
+        if has_positive_infinity {
+            return Some(positive_infinity);
+        }
+        if has_negative_infinity {
+            return Some(negative_infinity);
+        }
+        if maximum_magnitude == 0.0 {
+            return Some(0.0);
+        }
+        let result = sum + compensation;
+        if finite_value(result) {
+            Some(result)
+        } else {
+            Some(compensated_product_sum(p, q, maximum_magnitude) * maximum_magnitude)
+        }
+    }
 
     fn compensated_product_sum(p: &[f64], q: &[f64], scale: f64) -> (result: f64)
         requires
