@@ -13,6 +13,7 @@
 /// assert_eq!(weighted_mean(&[1.0, 3.0], &[1.0, 3.0]), Some(2.5));
 /// assert_eq!(weighted_mean(&[1.0], &[0.0]), None);
 /// ```
+#[cfg(not(verus_only))]
 pub fn weighted_mean(values: &[f64], weights: &[f64]) -> Option<f64> {
     if values.is_empty() || values.len() != weights.len() {
         return None;
@@ -57,6 +58,85 @@ pub fn weighted_mean(values: &[f64], weights: &[f64]) -> Option<f64> {
 
     let result = (weighted_sum + weighted_compensation) / total_weight;
     result.is_finite().then_some(result)
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    fn finite_value(value: f64) -> bool {
+        value - value == 0.0
+    }
+
+    fn magnitude(value: f64) -> f64 {
+        if value < 0.0 { 0.0 - value } else { value }
+    }
+
+    pub fn weighted_mean(
+        values: &[f64],
+        weights: &[f64],
+    ) -> (result: Option<f64>)
+        ensures
+            (values.len() != weights.len() || values.len() == 0) ==> result == None,
+    {
+        if values.is_empty() || values.len() != weights.len() {
+            return None;
+        }
+
+        let mut weighted_sum = 0.0;
+        let mut weighted_compensation = 0.0;
+        let mut total_weight = 0.0;
+        let mut weight_compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+                values.len() == weights.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            let weight = weights[index];
+            if !finite_value(value) || !finite_value(weight) || weight < 0.0 {
+                return None;
+            }
+
+            let product = value * weight;
+            if !finite_value(product) {
+                return None;
+            }
+
+            let next_weighted_sum = weighted_sum + product;
+            if magnitude(weighted_sum) >= magnitude(product) {
+                weighted_compensation += (weighted_sum - next_weighted_sum) + product;
+            } else {
+                weighted_compensation += (product - next_weighted_sum) + weighted_sum;
+            }
+            weighted_sum = next_weighted_sum;
+
+            let next_weight = total_weight + weight;
+            if magnitude(total_weight) >= magnitude(weight) {
+                weight_compensation += (total_weight - next_weight) + weight;
+            } else {
+                weight_compensation += (weight - next_weight) + total_weight;
+            }
+            total_weight = next_weight;
+            index += 1;
+        }
+
+        let total_weight = total_weight + weight_compensation;
+        if total_weight <= 0.0 || !finite_value(total_weight) {
+            return None;
+        }
+
+        let result = (weighted_sum + weighted_compensation) / total_weight;
+        if finite_value(result) {
+            Some(result)
+        } else {
+            None
+        }
+    }
 }
 
 #[cfg(test)]
