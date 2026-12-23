@@ -20,7 +20,7 @@ pub fn pascal_case(str_input: &str) -> String {
         return String::new();
     }
 
-    let mut result = String::with_capacity(str_input.len());
+    let mut result = String::new();
     let mut in_word = false;
 
     for c in str_input.chars() {
@@ -28,7 +28,7 @@ pub fn pascal_case(str_input: &str) -> String {
             in_word = false;
         } else {
             if !in_word {
-                result.push(c.to_uppercase().next().unwrap_or(c));
+                result.push(c.to_ascii_uppercase());
                 in_word = true;
             } else {
                 result.push(c);
