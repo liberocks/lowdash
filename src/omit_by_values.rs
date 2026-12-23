@@ -36,7 +36,7 @@ where
     let value_set: HashSet<V> = values.iter().cloned().collect();
     let mut result = HashMap::with_capacity(map.len());
     for (k, v) in map.iter() {
-        if !value_set.contains(v) {
+        if !value_set.contains(value) {
             result.insert(k.clone(), v.clone());
         }
     }
