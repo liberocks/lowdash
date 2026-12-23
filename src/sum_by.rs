@@ -35,7 +35,7 @@ use vstd::std_specs::ops::AddSpec;
 
 #[cfg(verus_only)]
 verus! {
-    spec fn sum_by_adds_valid<T, R, F>(
+    pub spec fn sum_by_adds_valid<T, R, F>(
         values: Seq<T>,
         index: nat,
         accumulator: R,
@@ -44,10 +44,9 @@ verus! {
     where
         R: AddSpec<Output = R> + Copy,
         F: Fn(&T) -> R,
-        requires index <= values.len(),
-        decreases values.len() - index,
+        decreases if index < values.len() { values.len() - index } else { 0 },
     {
-        if index == values.len() {
+        if index >= values.len() {
             true
         } else {
             call_requires(iteratee, (&values[index as int],))
