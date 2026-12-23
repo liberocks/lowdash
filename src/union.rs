@@ -25,19 +25,17 @@
 #[cfg(verus_only)]
 use vstd::prelude::*;
 
-#[cfg_attr(verus_only, verus_verify)]
+#[cfg(not(verus_only))]
+#[cfg(not(verus_only))]
 fn union_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     let mut collection_index = 0usize;
     let mut result: Vec<T> = Vec::new();
-    #[cfg_attr(verus_only, verus_spec(invariant collection_index <= collections.len()))]
     while collection_index < collections.len() {
         let current = collections[collection_index];
         let mut item_index = 0usize;
-        #[cfg_attr(verus_only, verus_spec(invariant item_index <= current.len()))]
         while item_index < current.len() {
             let mut result_index = 0usize;
             let mut already_present = false;
-            #[cfg_attr(verus_only, verus_spec(invariant result_index <= result.len() && item_index < current.len()))]
             while result_index < result.len() && !already_present {
                 if result[result_index] == current[item_index] {
                     already_present = true;
@@ -54,6 +52,45 @@ fn union_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
     result
 }
 
+#[cfg(verus_only)]
+verus! {
+fn union_slices<T: PartialEq + Clone>(collections: &[&[T]]) -> Vec<T> {
+    let mut collection_index = 0usize;
+    let mut result: Vec<T> = Vec::new();
+    while collection_index < collections.len()
+        invariant
+            collection_index <= collections.len(),
+        decreases (collections.len()) - collection_index,
+    {
+        let current = collections[collection_index];
+        let mut item_index = 0usize;
+        while item_index < current.len()
+            invariant
+                item_index <= current.len(),
+            decreases (current.len()) - item_index,
+        {
+            let mut result_index = 0usize;
+            let mut already_present = false;
+            while result_index < result.len() && !already_present
+                invariant
+                    result_index <= result.len() && item_index < current.len(),
+                decreases (result.len() && item_index < current.len()) - result_index,
+            {
+                if result[result_index] == current[item_index] {
+                    already_present = true;
+                }
+                result_index += 1;
+            }
+            if !already_present {
+                result.push(current[item_index].clone());
+            }
+            item_index += 1;
+        }
+        collection_index += 1;
+    }
+    result
+}
+}
 #[cfg(not(verus_only))]
 pub fn union<T, Slice>(collections: &[Slice]) -> Vec<T>
 where
