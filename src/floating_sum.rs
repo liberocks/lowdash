@@ -17,6 +17,7 @@
 /// assert_eq!(floating_sum(&[1.0, 2.0, 3.0]), 6.0);
 /// assert_eq!(floating_sum(&[]), 0.0);
 /// ```
+#[cfg(not(verus_only))]
 pub fn floating_sum(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
@@ -69,6 +70,7 @@ pub fn floating_sum(values: &[f64]) -> f64 {
     }
 }
 
+#[cfg(not(verus_only))]
 fn compensated_sum(values: &[f64], scale: f64) -> f64 {
     let mut sum = 0.0;
     let mut compensation = 0.0;
@@ -89,6 +91,104 @@ fn compensated_sum(values: &[f64], scale: f64) -> f64 {
     }
 
     sum + compensation
+}
+
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
+#[cfg(verus_only)]
+verus! {
+    pub fn floating_sum(values: &[f64]) -> (result: f64)
+        ensures
+            values.len() == 0 ==> result == 0.0,
+    {
+        if values.is_empty() {
+            return 0.0;
+        }
+
+        let mut has_positive_infinity = false;
+        let mut has_negative_infinity = false;
+        let mut maximum_magnitude = 0.0_f64;
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            if value.is_nan() {
+                return f64::NAN;
+            }
+            if value == f64::INFINITY {
+                has_positive_infinity = true;
+            } else if value == f64::NEG_INFINITY {
+                has_negative_infinity = true;
+            } else {
+                let magnitude = value.abs();
+                if magnitude > maximum_magnitude {
+                    maximum_magnitude = magnitude;
+                }
+                let next = sum + value;
+                if sum.abs() >= value.abs() {
+                    compensation += (sum - next) + value;
+                } else {
+                    compensation += (value - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        if has_positive_infinity && has_negative_infinity {
+            return f64::NAN;
+        }
+        if has_positive_infinity {
+            return f64::INFINITY;
+        }
+        if has_negative_infinity {
+            return f64::NEG_INFINITY;
+        }
+        if maximum_magnitude == 0.0 {
+            return 0.0;
+        }
+
+        let result = sum + compensation;
+        if result.is_finite() {
+            result
+        } else {
+            compensated_sum(values, maximum_magnitude) * maximum_magnitude
+        }
+    }
+
+    fn compensated_sum(values: &[f64], scale: f64) -> (result: f64) {
+        let mut sum = 0.0;
+        let mut compensation = 0.0;
+
+        let mut index = 0usize;
+        while index < values.len()
+            invariant
+                index <= values.len(),
+            decreases values.len() - index,
+        {
+            let value = values[index];
+            if value.is_finite() {
+                let scaled_value = value / scale;
+                let next = sum + scaled_value;
+                if sum.abs() >= scaled_value.abs() {
+                    compensation += (sum - next) + scaled_value;
+                } else {
+                    compensation += (scaled_value - next) + sum;
+                }
+                sum = next;
+            }
+            index += 1;
+        }
+
+        sum + compensation
+    }
 }
 
 #[cfg(test)]
