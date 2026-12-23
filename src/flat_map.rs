@@ -83,8 +83,34 @@ verus! {
                     ==> call_requires(iteratee, (&collection[i], i as usize)),
             decreases collection.len() - index
         {
-            let mapped_items = iteratee(&collection[index], index);
-            result.extend(mapped_items);
+            let mut mapped_items = iteratee(&collection[index], index);
+            let mut temporary: Vec<R> = Vec::new();
+
+            let mut remaining = mapped_items.len();
+            while remaining > 0
+                invariant
+                    remaining == mapped_items.len(),
+                decreases remaining
+            {
+                match mapped_items.pop() {
+                    Some(item) => temporary.push(item),
+                    None => assert(false),
+                }
+                remaining -= 1;
+            }
+
+            let mut restore_count = temporary.len();
+            while restore_count > 0
+                invariant
+                    restore_count == temporary.len(),
+                decreases restore_count
+            {
+                match temporary.pop() {
+                    Some(item) => result.push(item),
+                    None => assert(false),
+                }
+                restore_count -= 1;
+            }
             index += 1;
         }
         result
