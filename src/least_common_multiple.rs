@@ -107,6 +107,16 @@ verus! {
             assert(quotient > 0);
             match quotient.checked_mul(value) {
                 Some(next) => {
+                    proof {
+                        assert(quotient as int >= 1);
+                        assert(value as int >= 1);
+                        vstd::arithmetic::mul::lemma_mul_inequality(
+                            1,
+                            quotient as int,
+                            value as int,
+                        );
+                        assert(next as int == (quotient as int) * (value as int));
+                    }
                     assert(next > 0);
                     result = next;
                 },
