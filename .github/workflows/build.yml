@@ -14,120 +14,108 @@ env:
   RUST_LOG: "cargo_tarpaulin=trace,llvm_profparser=trace"
 
 jobs:
-  msrv:
+  linux:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.63.0
-      - uses: Swatinem/rust-cache@v2
-      - name: check all targets
-        run: cargo check --all-targets
-
-  semver:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: stable checks
+        run: |
+          cargo check --no-default-features
+          cargo test
+          cargo fmt -- --check
       - name: check v0.7.0 compatibility
         uses: obi1kenobi/cargo-semver-checks-action@v2
         with:
           package: lowdash
           baseline-rev: v0.7.0
           release-type: patch
-
-  linux:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        version:
-          - stable
-          - beta
-          - nightly
-        target:
-          - i686-unknown-linux-gnu
-          - i686-unknown-linux-musl
-          - x86_64-unknown-linux-gnu
-          - x86_64-unknown-linux-musl
-          - aarch64-unknown-linux-gnu
-      fail-fast: false
-    steps:
-      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ matrix.version }}
+          toolchain: beta
           components: rustfmt
-      - name: cache
-        uses: Swatinem/rust-cache@v2
-      - name: check_non_default
-        run: cargo check --no-default-features
-      - name: test
-        run: cargo test
+      - uses: Swatinem/rust-cache@v2
+      - name: beta checks
+        run: |
+          cargo check --no-default-features
+          cargo test
+          cargo fmt -- --check
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: nightly checks
+        run: |
+          cargo check --no-default-features
+          cargo test
+          cargo fmt -- --check
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.63.0
+      - uses: Swatinem/rust-cache@v2
+      - name: check all targets on MSRV
+        run: cargo check --all-targets
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: linux ${{ matrix.version }}
+          name: linux
           retention-days: 3
           path: |
             tests/data/
             !tests/data/**/*.rs
-      - name: check formatting
-        run: cargo fmt -- --check
+
   windows:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        version:
-          - stable
-          - nightly
-        target:
-          - x86_64-pc-windows-gnu
-          - x86_64-pc-windows-msvc
-      fail-fast: false
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ matrix.version }}
-      - name: cache
-        uses: Swatinem/rust-cache@v2
-      - name: test
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+      - name: stable tests
+        run: cargo test
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - uses: Swatinem/rust-cache@v2
+      - name: nightly tests
         run: cargo test
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: windows ${{ matrix.version }}
+          name: windows
           retention-days: 3
           path: |
             tests/data/
             !tests/data/**/*.rs
-  mac:
+
+  macos:
     runs-on: macos-latest
-    strategy:
-      matrix:
-        version:
-          - stable
-          - nightly
-        target:
-          - x86_64-apple-darwin
-      fail-fast: false
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ matrix.version }}
-      - name: cache
-        uses: Swatinem/rust-cache@v2
-      - name: test
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+      - name: stable tests
+        run: cargo test
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - uses: Swatinem/rust-cache@v2
+      - name: nightly tests
         run: cargo test
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: mac ${{ matrix.version }}
+          name: macos
           retention-days: 3
           path: |
             tests/data/

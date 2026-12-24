@@ -1,4 +1,6 @@
-use std::collections::{hash_map::Entry, HashMap};
+#[cfg(verus_only)]
+use std::collections::hash_map::Entry;
+use std::collections::HashMap;
 use std::hash::Hash;
 
 /// Merges maps while keeping the first value for duplicate keys.
